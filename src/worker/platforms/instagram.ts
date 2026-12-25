@@ -238,6 +238,7 @@ class Run {
         state: { ...state, checks: state.checks + 1 },
         retryInSeconds: 30,
         message: 'The connection to Instagram dropped while the post was being sent. Checking whether it is live.',
+        maybeSent: true,
       }
     }
     throw new PlatformError(

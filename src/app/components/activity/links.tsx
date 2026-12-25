@@ -15,7 +15,7 @@ export const inSentence = (at: number) => formatDayTime(at).replace(/^(Today|Tom
 export const linkStyle = 'font-semibold text-pine underline decoration-pine/40 underline-offset-2 hover:decoration-pine'
 
 /** Where a person can see what this account has posted. */
-export function accountUrl({ id, platform, handle, displayName, isDemo }: LogChannel): string {
+export function accountUrl({ id, externalId, platform, handle, isDemo }: LogChannel): string {
   if (isDemo) return `/demo-feed?channel=${encodeURIComponent(id)}`
   const name = handle.replace(/^@/, '')
   const path = encodeURIComponent(name)
@@ -29,8 +29,7 @@ export function accountUrl({ id, platform, handle, displayName, isDemo }: LogCha
     case 'threads':
       return `https://www.threads.com/@${path}`
     case 'facebook':
-      // A Page without a username has only its name to go by.
-      return /^[\w.]+$/.test(name) ? `https://www.facebook.com/${path}` : `https://www.facebook.com/search/pages/?q=${encodeURIComponent(displayName)}`
+      return `https://www.facebook.com/${encodeURIComponent(externalId)}`
   }
 }
 

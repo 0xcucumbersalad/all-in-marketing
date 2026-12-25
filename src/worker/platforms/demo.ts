@@ -9,7 +9,7 @@ import type { PlatformAdapter } from './types'
  * `#fail` is refused, and `#timeout` loses the connection mid-send.
  */
 export const demo: Pick<PlatformAdapter, 'publish'> = {
-  async publish({ env, channel, text, media, state }) {
+  async publish({ env, channel, text, media, state, saveState }) {
     const hasVideo = media.some((item) => item.kind === 'video')
     if (hasVideo && !state) {
       return { kind: 'pending', state: { step: 'processing' }, retryInSeconds: 5, message: 'Processing video.' }
@@ -24,6 +24,7 @@ export const demo: Pick<PlatformAdapter, 'publish'> = {
     }
 
     const id = newId()
+    await saveState({ step: 'sending' })
     await getDb(env)
       .insert(schema.demoFeed)
       .values({

@@ -117,6 +117,7 @@ async function followVideo(job: Job, graph: GraphClient, state: State, videoId: 
       state: { ...state, sending: undefined, videoId, polls: state.polls + 1 },
       retryInSeconds: VIDEO_POLL_SECONDS,
       message: 'Facebook is processing the video.',
+      maybeSent: true,
     }
   }
 

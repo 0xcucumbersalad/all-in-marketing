@@ -43,7 +43,14 @@ export interface PublishJob<Credentials = unknown> {
 export type PublishResult =
   | { kind: 'published'; externalId: string; url: string | null }
   /** The platform is still processing. `publish` runs again with `state` after the delay. */
-  | { kind: 'pending'; state: Record<string, unknown>; retryInSeconds: number; message: string }
+  | {
+      kind: 'pending'
+      state: Record<string, unknown>
+      retryInSeconds: number
+      message: string
+      /** Set once the request that makes the post public has gone out, so that giving up means "check this", not "nothing was posted". */
+      maybeSent?: boolean
+    }
 
 export interface PlatformAdapter<Credentials = unknown> {
   platform: PlatformId

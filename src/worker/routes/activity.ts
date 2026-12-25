@@ -29,6 +29,7 @@ const FEED_LIMIT = 200
 
 const channelColumns = {
   id: channels.id,
+  externalId: channels.externalId,
   platform: channels.platform,
   handle: channels.handle,
   displayName: channels.displayName,

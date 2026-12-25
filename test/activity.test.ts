@@ -148,7 +148,7 @@ describe('POST /targets/:id/retry', () => {
     expect(row).toMatchObject({ status: 'scheduled', attempts: 0, polls: 0, claimed_at: null, state: null, error_code: null, error_message: null })
     expect(row.next_run_at).toBeGreaterThanOrEqual(before)
     expect(db.eventsOf('t1')).toEqual([{ kind: 'retrying', message: 'You sent it again.' }])
-    expect(db.row('posts', 'p1').status).toBe('scheduled')
+    expect(db.row('posts', 'p1').status).toBe('publishing')
     expect(db.row('post_targets', 'other').status).toBe('published')
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(expect.anything(), row.next_run_at, 'p1')
   })

@@ -113,6 +113,9 @@ async function checkSignIn(db: Db, channel: { id: string; displayName: string },
 function whenPending(result: Extract<PublishResult, { kind: 'pending' }>, target: TargetRow, waitingSince: number, platform: string): Outcome {
   const now = Date.now()
   if (target.polls >= MAX_POLLS || now - waitingSince >= MAX_WAIT_MS) {
+    if (result.maybeSent) {
+      return { status: 'unknown', code: 'connection_lost', message: `${platform} has not said whether the post went out. It may be live, so check the account.` }
+    }
     return {
       status: 'failed',
       code: 'media',

@@ -210,7 +210,10 @@ export interface ActivityEvent {
 /** One target with enough of its post to recognise it. */
 export interface ActivityItem {
   target: PostTarget
-  channel: Pick<Channel, 'id' | 'platform' | 'handle' | 'displayName' | 'avatarUrl' | 'isDemo' | 'status'>
+  channel: Pick<Channel, 'id' | 'platform' | 'handle' | 'displayName' | 'avatarUrl' | 'isDemo' | 'status'> & {
+    /** The platform's id, for linking to a Page that has no username. */
+    externalId: string
+  }
   post: { id: string; text: string; scheduledAt: number | null; thumbnailUrl: string | null; mediaCount: number }
   events: ActivityEvent[]
   updatedAt: number
