@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { Post } from '@shared/contract'
 import { AccountFilter } from '@/components/calendar/AccountFilter'
 import { Agenda, AgendaRow } from '@/components/calendar/Agenda'
-import { addDays, firstDayOfWeek, midnight, placeSearch, rangeInWords, readPlace, sameDay, shiftDate, type View, visibleRange, zoneName } from '@/components/calendar/dates'
+import { addDays, firstDayOfWeek, midnight, placeSearch, rangeInWords, readPlace, sameDay, shiftDate, type View, visibleRange } from '@/components/calendar/dates'
 import { DraftList } from '@/components/calendar/Drafts'
 import { FloatingPanel } from '@/components/calendar/FloatingPanel'
 import { useMediaQuery, useNow } from '@/components/calendar/hooks'
@@ -23,7 +23,7 @@ import { PageHeader } from '@/components/page'
 import { Button, IconButton, Segmented } from '@/components/ui/button'
 import { ErrorNotice, Spinner } from '@/components/ui/feedback'
 import { api, keys } from '@/lib/api'
-import { formatDay, formatTime } from '@/lib/format'
+import { formatDay, formatTime, timeZoneName } from '@/lib/format'
 
 const MOST_POSTS = 500
 const HELD_HEIGHT = 56
@@ -139,7 +139,7 @@ export default function Calendar() {
               </span>
             ) : null}
             {nothingAhead && channels.size > 0 ? <span>Nothing booked{account ? ' for this account' : ''}. Press a {view === 'week' ? 'time' : 'day'} to write a post for it.</span> : null}
-            <span>{zoneName()}</span>
+            <span>{timeZoneName()}</span>
           </p>
         </div>
 

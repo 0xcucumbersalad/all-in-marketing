@@ -71,10 +71,6 @@ export function firstDayOfWeek(language: string): number {
   return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1) % 7
 }
 
-/** Pacific Time, not Pacific Standard Time: the visible days may be on either side of a clock change. */
-export const zoneName = () =>
-  new Intl.DateTimeFormat('en', { timeZoneName: 'longGeneric' }).formatToParts().find((part) => part.type === 'timeZoneName')?.value ?? ''
-
 // ------------------------------------------------------------ moving a post
 
 /** Why nothing can be scheduled at `at`, or null when it can. */

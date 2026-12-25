@@ -26,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
           <App />
           <Toaster
             position="top-center"
+            style={{ fontFamily: 'inherit' }}
             // Clear of the bar at the top, and never over the actions at the bottom of a page.
             offset={{ top: 64 }}
             mobileOffset={{ top: 60 }}

@@ -2,8 +2,9 @@ import { format, isSameYear, isToday, isTomorrow, isYesterday } from 'date-fns'
 
 // Times are shown in the browser's own time zone everywhere.
 
+/** Without standard or daylight, because the dates it stands next to can fall in either. */
 export const timeZoneName = () =>
-  new Intl.DateTimeFormat('en', { timeZoneName: 'long' }).formatToParts().find((part) => part.type === 'timeZoneName')?.value ?? ''
+  new Intl.DateTimeFormat('en', { timeZoneName: 'longGeneric' }).formatToParts().find((part) => part.type === 'timeZoneName')?.value ?? ''
 
 /** 9:30 am */
 export const formatTime = (at: number | Date) => format(at, 'h:mm aaa')
