@@ -231,6 +231,17 @@ describe('media posts', () => {
     expect(await failure(result)).toMatchObject({ code: 'media', retryable, delivered: 'no', message: expect.stringMatching(message) })
   })
 
+  it.each([
+    ['one video', [video()], { container: 'c1', checks: 1 }, 1],
+    ['a carousel', [image(), video()], { items: ['c1', 'c2'], checks: 1 }, 2],
+  ])('builds new containers for %s when an automatic retry follows a failed download', async (_, media, state, created) => {
+    const first = run(healthy(status('ERROR', 'FAILED_DOWNLOADING_VIDEO')), { media, state })
+    expect(await failure(first.result)).toMatchObject({ retryable: true })
+    const retry = run(healthy(), { media, state: first.saved.at(-1) })
+    expect(await retry.result).toMatchObject({ kind: 'pending' })
+    expect(retry.sent('/threads')).toHaveLength(created)
+  })
+
   it('keeps waiting when a check fails for a passing reason, and gives up in the end', async () => {
     const down = healthy((call) => (call.query.get('fields')?.startsWith('status') ? { status: 503, text: '' } : undefined))
     expect(await run(down, { media: [video()], state: { container: 'c1', checks: 3 } }).result).toMatchObject({ kind: 'pending', state: { checks: 4 } })
@@ -351,9 +362,24 @@ describe('errors', () => {
     expect(sent('/threads')).toHaveLength(0)
   })
 
-  it('can publish later when Threads refuses clearly', async () => {
-    const { result } = run(healthy((call) => (call.path.endsWith('/threads_publish') ? { status: 429, json: {} } : undefined)))
-    expect(await failure(result)).toMatchObject({ code: 'rate_limited', retryable: true, delivered: 'no' })
+  it.each([
+    ['HTTP 429', { status: 429, json: {} }, 'rate_limited'],
+    ['a refusal', refused({ code: 100, message: 'Invalid parameter' }), 'rejected'],
+  ])('forgets that it was publishing after %s, and keeps the container', async (_, answer, code) => {
+    const first = run(healthy((call) => (call.path.endsWith('/threads_publish') ? answer : undefined)))
+    expect(await failure(first.result)).toMatchObject({ code, delivered: 'no' })
+    expect(first.saved.map((state) => state.sent)).toEqual([true, false])
+
+    const retry = run(healthy(), { state: first.saved.at(-1) })
+    expect(await retry.result).toMatchObject({ kind: 'published' })
+    expect(retry.sent('/threads')).toHaveLength(0)
+    expect(retry.sent('/threads_publish')[0]?.body).toEqual({ creation_id: 'container-1' })
+  })
+
+  it('still remembers that it was publishing when the answer was lost', async () => {
+    const { result, saved } = run(healthy((call) => (call.path.endsWith('/threads_publish') ? new Error('reset') : undefined)))
+    await failure(result)
+    expect(saved.at(-1)).toMatchObject({ sent: true })
   })
 })
 

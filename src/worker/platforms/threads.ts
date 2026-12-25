@@ -74,7 +74,7 @@ async function createCarousel(job: Job, state: State): Promise<PublishResult> {
   for (const [index, id] of state.items.entries()) {
     const check = await checkContainer(job, id)
     if (check.status === 'IN_PROGRESS') return wait(state)
-    requireUsable(check, job.media[index]?.filename)
+    await requireUsable(job, check, job.media[index]?.filename)
   }
   const container = await createContainer(job, { media_type: 'CAROUSEL', children: state.items.join(','), ...postFields(job) })
   return advance(job, { ...state, container, checks: 0 }, container)
@@ -147,7 +147,7 @@ async function act(job: Job, state: State, container: string, check: ContainerCh
     return id ? finish(job, id) : wait({ ...state, container, sent: true })
   }
   if (check.status === 'FINISHED') return send(job, state, container)
-  requireUsable(check, job.media.length === 1 ? job.media[0]?.filename : undefined)
+  await requireUsable(job, check, job.media.length === 1 ? job.media[0]?.filename : undefined)
   return wait({ ...state, container })
 }
 
@@ -178,17 +178,18 @@ const PROCESSING_ERRORS: Record<string, string> = {
   INVALID_AUDIO_CHANNEL_LAYOUT: 'Its sound has too many channels. Export it in stereo or mono.',
 }
 
-function requireUsable({ status, error_message }: ContainerCheck, filename = 'this post'): void {
+async function requireUsable(job: Job, { status, error_message }: ContainerCheck, filename = 'this post'): Promise<void> {
   if (status === 'EXPIRED') {
     // A day late, so whether it should still go out is for a person to decide.
     throw new PlatformError('unavailable', 'Threads did not publish this within 24 hours, so nothing was posted. Retry if it should still go out.')
   }
-  if (status === 'ERROR') {
-    const reason = PROCESSING_ERRORS[error_message ?? ''] ?? 'It did not say why. Retry, or use another file.'
-    throw new PlatformError('media', `Threads could not process ${filename}. ${reason}`, {
-      retryable: error_message === 'FAILED_DOWNLOADING_VIDEO',
-    })
-  }
+  if (status !== 'ERROR') return
+
+  const retryable = error_message === 'FAILED_DOWNLOADING_VIDEO'
+  // State outlives automatic retries, and a failed container stays failed, so the retry has to build new ones.
+  if (retryable) await job.saveState({})
+  const reason = PROCESSING_ERRORS[error_message ?? ''] ?? 'It did not say why. Retry, or use another file.'
+  throw new PlatformError('media', `Threads could not process ${filename}. ${reason}`, { retryable })
 }
 
 // ----------------------------------------------------------------- publish
@@ -198,7 +199,12 @@ async function send(job: Job, state: State, container: string): Promise<PublishR
   try {
     return finish(job, await requestPublish(job, container))
   } catch (error) {
-    if (!(error instanceof PlatformError) || error.delivered === 'no') throw error
+    if (!(error instanceof PlatformError)) throw error
+    if (error.delivered === 'no') {
+      // A clear refusal: nothing went out, so an automatic retry starts from the finished container.
+      await job.saveState({ ...state, container, sent: false })
+      throw error
+    }
     // No clear answer. Threads can say whether the container went out, so ask once before leaving it to a person.
     const { status } = await checkContainer(job, container).catch(() => ({ status: '' }))
     const id = status === 'PUBLISHED' ? await publishedId(job, container) : null
