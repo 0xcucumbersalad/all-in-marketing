@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { lazyPage, PageGuard } from './components/PageGuard'
 import { Shell } from './components/Shell'
 import { ErrorNotice, Spinner } from './components/ui/feedback'
 import { api, keys, RequestError } from './lib/api'
 import { SignIn } from './pages/SignIn'
 
-const Calendar = lazy(() => import('./pages/Calendar'))
-const Composer = lazy(() => import('./pages/Composer'))
-const Activity = lazy(() => import('./pages/Activity'))
-const DemoFeed = lazy(() => import('./pages/DemoFeed'))
-const Library = lazy(() => import('./pages/Library'))
-const Accounts = lazy(() => import('./pages/Accounts'))
-const Ads = lazy(() => import('./pages/Ads'))
+const Calendar = lazyPage(() => import('./pages/Calendar'))
+const Composer = lazyPage(() => import('./pages/Composer'))
+const Activity = lazyPage(() => import('./pages/Activity'))
+const DemoFeed = lazyPage(() => import('./pages/DemoFeed'))
+const Library = lazyPage(() => import('./pages/Library'))
+const Accounts = lazyPage(() => import('./pages/Accounts'))
+const Ads = lazyPage(() => import('./pages/Ads'))
 
 const Loading = () => (
   <div role="status" className="flex items-center gap-2 p-6 text-muted">
@@ -29,19 +30,21 @@ export function App() {
 
   return (
     <Shell user={me.data.user}>
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route index element={<Calendar />} />
-          <Route path="compose" element={<Composer key="new" />} />
-          <Route path="compose/:id" element={<Composer />} />
-          <Route path="activity" element={<Activity />} />
-          <Route path="demo-feed" element={<DemoFeed />} />
-          <Route path="library" element={<Library />} />
-          <Route path="accounts" element={<Accounts />} />
-          <Route path="ads" element={<Ads />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      <PageGuard>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route index element={<Calendar />} />
+            <Route path="compose" element={<Composer key="new" />} />
+            <Route path="compose/:id" element={<Composer />} />
+            <Route path="activity" element={<Activity />} />
+            <Route path="demo-feed" element={<DemoFeed />} />
+            <Route path="library" element={<Library />} />
+            <Route path="accounts" element={<Accounts />} />
+            <Route path="ads" element={<Ads />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </PageGuard>
     </Shell>
   )
 }
