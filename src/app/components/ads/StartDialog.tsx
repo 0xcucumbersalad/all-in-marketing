@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/overlay'
 import { api, keys, messageOf, RequestError } from '@/lib/api'
 import { timeZoneName } from '@/lib/format'
-import { currencyName, formatAmount } from './money'
+import { formatMoney } from '@shared/money'
+import { currencyName } from './money'
 import { audienceWords, currentStatus, dayAndTime, explainTotal, postLine, sentence } from './words'
 
 const titles: Partial<Record<AdStatus, string>> = {
@@ -33,7 +34,7 @@ export function StartDialog({ ad: opened, now, onClose }: { ad: Ad; now: number;
   const locked = useRef(false)
 
   const total = adTotal(ad)
-  const amount = formatAmount(total, ad.account.currency)
+  const amount = formatMoney(total, ad.account.currency)
   const status = currentStatus(ad, now)
   const startable = status === 'paused'
   const unclear = failure !== null && !failure.checked

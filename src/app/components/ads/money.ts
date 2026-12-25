@@ -1,21 +1,10 @@
-// Money for ads. The smallest unit here is Meta's, not the one Intl reports:
-// Meta counts Taiwan dollars and forint in whole units, and Bahraini dinar in
-// hundredths, while Intl's answer differs by currency and by browser. Using
-// Intl's would set some budgets a hundred times too high.
-// https://developers.facebook.com/docs/marketing-api/currencies
-const WHOLE_UNITS = new Set(['CLP', 'COP', 'CRC', 'HUF', 'ISK', 'IDR', 'JPY', 'KRW', 'PYG', 'TWD', 'VND'])
+import { formatMoney, metaDigits } from '@shared/money'
 
 /** The largest daily budget the API accepts, in the smallest unit. */
 const MAX_DAILY = 100_000_000
 
-/** The only place that decides decimals: parsing and formatting both ask here. */
-export const currencyDigits = (currency: string): 0 | 2 => (WHOLE_UNITS.has(currency) ? 0 : 2)
-
-/** 8400 in USD is $84.00, 8400 in JPY is ¥8,400. */
-export function formatAmount(minor: number, currency: string): string {
-  const digits = currencyDigits(currency)
-  return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 10 ** digits)
-}
+/** The server refuses a currency Meta does not list, so the fallback never reaches a budget. */
+export const currencyDigits = (currency: string): 0 | 2 => metaDigits(currency) ?? 2
 
 /** An amount as someone would type it, to fill a field: 12.00 or 1200. */
 export const amountText = (minor: number, currency: string) => (minor / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency))
@@ -51,7 +40,7 @@ export function parseAmount(text: string, currency: string): ParsedAmount {
   }
   const minor = Number(number.whole + number.fraction.padEnd(digits, '0'))
   if (minor === 0) return { error: 'Enter an amount above zero.' }
-  if (minor > MAX_DAILY) return { error: `The most you can set is ${formatAmount(MAX_DAILY, currency)} a day.` }
+  if (minor > MAX_DAILY) return { error: `The most you can set is ${formatMoney(MAX_DAILY, currency)} a day.` }
   return { minor }
 }
 

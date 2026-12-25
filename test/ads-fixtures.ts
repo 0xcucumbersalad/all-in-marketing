@@ -162,7 +162,7 @@ export async function setUp() {
     insert('ad_accounts', { id, external_id: externalId, name: `Account ${id}`, currency, is_demo: isDemo, credentials: isDemo ? null : await credentials(externalId), created_at: NOW })
   await account('usd', 'act_1', 'USD')
   await account('jpy', 'act_2', 'JPY')
-  await account('twd', 'act_3', 'TWD')
+  await account('kwd', 'act_3', 'KWD')
   await account('demo-ads', 'act_demo', 'USD', 1)
 
   const env = { DB: fakeD1(sqlite), ENCRYPTION_KEY: KEY, META_APP_SECRET: 'app-secret' } as unknown as Env

@@ -220,8 +220,8 @@ describe('budgets and currencies', () => {
     expect((await rig.request('POST', `/ads/${ad.id}/activate`, { confirmedTotal: 1 })).error?.message).toContain('¥21,000')
   })
 
-  it('refuses a currency the app and Meta count differently', async () => {
-    const { error } = await rig.create({ adAccountId: 'twd' })
+  it('refuses a currency Meta does not list, before asking Meta for anything', async () => {
+    const { error } = await rig.create({ adAccountId: 'kwd' })
     expect(error?.code).toBe('currency_unsupported')
     expect(rig.meta.calls).toEqual([])
   })

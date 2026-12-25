@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { planSpending, readDelivery } from '../src/worker/ads/meta'
 import { formatMoney, metaDigits } from '../src/shared/money'
 import { assertCurrency } from '../src/worker/ads/money'
+import { parseAmount } from '@/components/ads/money'
 import { DAY, NOW } from './ads-fixtures'
 
 const allowed = (currency: string) => {
@@ -14,16 +15,22 @@ const allowed = (currency: string) => {
 }
 
 describe('currencies', () => {
-  it('allows only those the app shows in the unit Meta counts in', () => {
+  it('reads, shows and sends the same amount in every currency it allows', () => {
     const codes = Intl.supportedValuesOf('currency').filter(allowed)
-    expect(codes).toEqual(expect.arrayContaining(['USD', 'EUR', 'BRL', 'JPY', 'KRW']))
+    expect(codes).toEqual(expect.arrayContaining(['USD', 'EUR', 'BRL', 'JPY', 'KRW', 'TWD', 'HUF', 'BHD']))
     for (const currency of codes) {
-      expect([currency, new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits]).toEqual([currency, metaDigits(currency)])
+      const unit = 10 ** metaDigits(currency)!
+      expect([currency, parseAmount('1200', currency)]).toEqual([currency, { minor: 1200 * unit }])
+      expect([currency, formatMoney(1200 * unit, currency).replace(/[^\d.,]/g, '')]).toEqual([currency, unit === 1 ? '1,200' : '1,200.00'])
     }
   })
 
-  it('refuses the rest', () => {
-    for (const currency of ['TWD', 'HUF', 'COP', 'IDR', 'CRC', 'BHD', 'JOD', 'PKR', 'RSD', 'XXX']) expect([currency, allowed(currency)]).toEqual([currency, false])
+  it('counts whole Taiwan dollars and hundredths of a dinar, as Meta does and ISO 4217 does not', () => {
+    expect([metaDigits('TWD'), metaDigits('BHD')]).toEqual([0, 2])
+  })
+
+  it('refuses a currency Meta does not list', () => {
+    for (const currency of ['XXX', 'KWD']) expect([currency, allowed(currency)]).toEqual([currency, false])
   })
 
   it('writes amounts the way they are charged', () => {

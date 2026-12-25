@@ -9,9 +9,10 @@ import { ErrorNotice } from '@/components/ui/feedback'
 import { Field, Input, Select } from '@/components/ui/field'
 import { api, keys } from '@/lib/api'
 import { timeZoneName } from '@/lib/format'
+import { formatMoney } from '@shared/money'
 import { CountryPicker } from './CountryPicker'
 import { accountsFor, type AdDraft, checkDraft, type DraftErrors, type DraftField, readRun, usablePosts, withDays, withEnd, withPost, withStart } from './draft'
-import { currencyDigits, currencyName, currencySymbol, formatAmount, parseAmount } from './money'
+import { currencyDigits, currencyName, currencySymbol, parseAmount } from './money'
 import { PostPicker, PostPreview } from './PostPicker'
 import { DAY_MS, dayAndTime, explainTotal, sentence } from './words'
 
@@ -309,7 +310,7 @@ function Total({ run, budget, currency }: { run: { startAt: number; endAt: numbe
   return (
     <div className="min-w-0" aria-live="polite">
       <p className="text-sm text-muted">The most it can spend</p>
-      <p className="text-xl font-semibold lg:text-2xl">{formatAmount(adTotal(ad), currency)}</p>
+      <p className="text-xl font-semibold lg:text-2xl">{formatMoney(adTotal(ad), currency)}</p>
       <p className="text-muted max-lg:text-sm">{explainTotal(ad, currency)}</p>
       <p className="mt-2 text-muted max-lg:hidden">
         {sentence(dayAndTime(run.startAt))} until {dayAndTime(run.endAt)}

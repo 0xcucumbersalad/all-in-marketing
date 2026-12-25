@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { amountText, currencyDigits, formatAmount, parseAmount } from '@/components/ads/money'
+import { amountText, currencyDigits, parseAmount } from '@/components/ads/money'
+import { formatMoney } from '../src/shared/money'
 
 const minor = (text: string, currency = 'USD') => parseAmount(text, currency).minor
 const error = (text: string, currency = 'USD') => parseAmount(text, currency).error
@@ -74,7 +75,7 @@ describe('the smallest unit is Meta’s', () => {
     ['TWD', 0],
   ])('%s has %i decimals, whatever Intl says', (currency, digits) => {
     expect(currencyDigits(currency)).toBe(digits)
-    expect(formatAmount(1200, currency)).toContain(digits === 0 ? '1,200' : '12.00')
+    expect(formatMoney(1200, currency)).toContain(digits === 0 ? '1,200' : '12.00')
   })
   it('counts hundredths everywhere else', () => {
     expect(minor('12.50', 'BHD')).toBe(1250)
@@ -91,7 +92,7 @@ describe('showing money', () => {
     [120_050, 'EUR', '€1,200.50'],
     [1250, 'BHD', 'BHD\u00a012.50'],
     [120_000, 'PKR', 'PKR\u00a01,200.00'],
-  ])('%i %s is %s', (amount, currency, text) => expect(formatAmount(amount, currency)).toBe(text))
+  ])('%i %s is %s', (amount, currency, text) => expect(formatMoney(amount, currency)).toBe(text))
 
   it('fills a field with text that reads back as the same amount', () => {
     for (const [amount, currency] of [[1999, 'USD'], [1200, 'JPY'], [5, 'EUR'], [100_000_000, 'GBP']] as const) {

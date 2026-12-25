@@ -1,8 +1,8 @@
 import { differenceInCalendarDays } from 'date-fns'
 import { type Ad, type AdAudience, type AdStatus, adTotal, type BoostablePost } from '@shared/contract'
 import { formatDay, formatTime } from '@/lib/format'
+import { formatMoney } from '@shared/money'
 import { countryName } from './countries'
-import { formatAmount } from './money'
 
 export const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
@@ -15,7 +15,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 export const billedDays = (run: Run) => adTotal({ ...run, dailyBudget: 1 })
 
 /** 7 days at $12.00 */
-export const daysAtBudget = (ad: Run & Pick<Ad, 'dailyBudget'>, currency: string) => `${count(billedDays(ad), 'day')} at ${formatAmount(ad.dailyBudget, currency)}`
+export const daysAtBudget = (ad: Run & Pick<Ad, 'dailyBudget'>, currency: string) => `${count(billedDays(ad), 'day')} at ${formatMoney(ad.dailyBudget, currency)}`
 
 /** The same, and why the count is one more than the dates suggest. */
 export function explainTotal(ad: Run & Pick<Ad, 'dailyBudget'>, currency: string): string {

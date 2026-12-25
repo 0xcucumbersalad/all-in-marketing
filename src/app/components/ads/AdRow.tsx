@@ -11,7 +11,7 @@ import { Tag } from '@/components/ui/feedback'
 import { useConfirm } from '@/components/ui/overlay'
 import { api, keys, messageOf, RequestError } from '@/lib/api'
 import { adLabel, adTone } from '@/lib/status'
-import { formatAmount } from './money'
+import { formatMoney } from '@shared/money'
 import { PostThumb } from './parts'
 import { audienceWords, currentStatus, daysAtBudget, postLine, runDates, timeLeft } from './words'
 
@@ -79,12 +79,12 @@ export function AdRow({ ad, now, focused, starting, onStart }: AdRowProps) {
           <Tag tone={adTone[status]}>{adLabel[status]}</Tag>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 xl:contents">
-          <Cell label="Daily budget">{formatAmount(ad.dailyBudget, currency)}</Cell>
+          <Cell label="Daily budget">{formatMoney(ad.dailyBudget, currency)}</Cell>
           <Cell label="Dates" note={left}>
             {runDates(ad)}
           </Cell>
           <Cell label="Most it can spend" note={daysAtBudget(ad, currency)}>
-            {formatAmount(adTotal(ad), currency)}
+            {formatMoney(adTotal(ad), currency)}
           </Cell>
           <Cell label="Audience">
             <span title={audienceWords(ad.audience, { all: true })}>{audienceWords(ad.audience)}</span>
