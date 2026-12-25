@@ -17,6 +17,9 @@ export function formatDay(at: number | Date): string {
   return format(at, isSameYear(at, new Date()) ? 'EEE d MMM' : 'EEE d MMM yyyy')
 }
 
+/** 29 Dec 2026, for the middle of a sentence. */
+export const formatDate = (at: number | Date) => format(at, 'd MMM yyyy')
+
 export const formatDayTime = (at: number | Date) => `${formatDay(at)} at ${formatTime(at)}`
 
 /** Value for <input type="datetime-local">, in local time. */

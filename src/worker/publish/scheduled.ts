@@ -1,5 +1,6 @@
 import { getDb } from '../db'
 import { describe, log } from '../lib/http'
+import { withSettings } from '../lib/settings'
 import { cleanUpAbandonedUploads } from '../routes/media'
 import { liveDeps, type PublishDeps } from './deps'
 import { dispatchDue } from './dispatch'
@@ -12,7 +13,7 @@ export async function runScheduled(env: Env, now: number, deps: PublishDeps = li
     dispatched: () => dispatchDue(env, now),
     resent: () => resendLost(env, db, now),
     recovered: () => recoverStuck(env, db, now, deps),
-    refreshed: () => refreshExpiring(env, db, now, deps),
+    refreshed: async () => refreshExpiring(await withSettings(env, db), db, now, deps),
     signInsDropped: () => dropExpiredSignIns(db, now),
     uploadsDropped: () => cleanUpAbandonedUploads(env, now),
   }

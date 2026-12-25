@@ -67,7 +67,7 @@ describe('exchange', () => {
     await expect(exchange(expired.fetch)).rejects.toMatchObject({ code: 'auth', message: expect.stringContaining('Connect the account again') })
 
     const wrongKeys = fakeX({ 'POST /2/oauth2/token': json({ error: 'unauthorized_client', error_description: 'Missing valid authorization header' }, 401) })
-    await expect(exchange(wrongKeys.fetch)).rejects.toMatchObject({ code: 'internal', message: expect.stringContaining('X_CLIENT_SECRET') })
+    await expect(exchange(wrongKeys.fetch)).rejects.toMatchObject({ code: 'internal', message: expect.stringContaining('in Settings') })
   })
 })
 

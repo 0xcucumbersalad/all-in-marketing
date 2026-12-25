@@ -46,8 +46,8 @@ export const ORIGIN = 'https://runsheet.example.com'
 export interface Harness {
   env: Env
   db: Db
-  /** One browser: keeps the cookies it is given. */
-  browser(): (method: string, path: string, body?: unknown) => Promise<Response>
+  /** One browser: keeps the cookies it is given, on top of any it starts with. */
+  browser(cookies?: Record<string, string>): (method: string, path: string, body?: unknown) => Promise<Response>
 }
 
 export function harness(overrides: Partial<Env> = {}): Harness {
@@ -75,8 +75,8 @@ export function harness(overrides: Partial<Env> = {}): Harness {
   app.route('/api', channelRoutes)
   app.route('/api', connectRoutes)
 
-  const browser = () => {
-    const jar = new Map<string, string>()
+  const browser = (cookies: Record<string, string> = {}) => {
+    const jar = new Map(Object.entries(cookies))
     return async (method: string, url: string, body?: unknown) => {
       const response = await app.request(
         new URL(url, env.PUBLIC_URL).href,

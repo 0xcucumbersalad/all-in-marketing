@@ -18,7 +18,9 @@ import type {
   PostTarget,
   ResolveTargetInput,
   RetryTargetInput,
+  SaveKeysInput,
   SavePostInput,
+  Settings,
   SetupInput,
   StartUploadInput,
 } from '@shared/contract'
@@ -108,6 +110,13 @@ export const api = {
   discardSignIn: (sessionId: string) => request<void>('DELETE', `/connect/pending/${sessionId}`),
   pickAccounts: (sessionId: string, keys: string[]) => post<Channel[]>(`/connect/pending/${sessionId}`, { keys }),
 
+  settings: () => get<Settings>('/settings'),
+  /** Makes the address this page was opened at the app's address. */
+  useThisAddress: () => post<Settings>('/settings/address'),
+  /** Refused as `must_reconnect` or `keys_refused` until `accept` says that is fine. */
+  saveKeys: (provider: ConnectProvider, input: SaveKeysInput) => request<Settings>('PUT', `/settings/keys/${provider}`, { json: input }),
+  removeKeys: (provider: ConnectProvider) => request<Settings>('DELETE', `/settings/keys/${provider}`),
+
   posts: (query: { from?: number; to?: number; status?: PostStatus; limit?: number }) => get<Post[]>('/posts', query),
   post: (id: string) => get<Post>(`/posts/${id}`),
   createPost: (input: SavePostInput) => post<Post>('/posts', input),
@@ -154,6 +163,7 @@ export const keys = {
   me: () => ['me'] as const,
   channels: () => ['channels'] as const,
   connectStatus: () => ['connect-status'] as const,
+  settings: () => ['settings'] as const,
   posts: (query?: object) => (query ? (['posts', query] as const) : (['posts'] as const)),
   post: (id: string) => ['posts', 'one', id] as const,
   activity: (query?: object) => (query ? (['activity', query] as const) : (['activity'] as const)),

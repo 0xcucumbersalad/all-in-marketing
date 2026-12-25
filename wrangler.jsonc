@@ -48,8 +48,8 @@
   "limits": { "cpu_ms": 300000 },
 
   "vars": {
-    // Where this Worker is reachable from the internet. Instagram and Threads
-    // download media from here. Local development overrides it in .dev.vars.
+    // The app address until one is saved, which creating the owner account does.
+    // After that, Settings has it. Local development overrides it in .dev.vars.
     "PUBLIC_URL": "https://all-in-marketing.example.workers.dev"
   }
 }

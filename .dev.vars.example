@@ -1,5 +1,5 @@
-# `bun run setup` writes .dev.vars for you. For production, set each of these
-# (except PUBLIC_URL, which lives in wrangler.jsonc) with `wrangler secret put`.
+# `bun run setup` writes .dev.vars for you. For production, set BETTER_AUTH_SECRET,
+# ENCRYPTION_KEY and SETUP_CODE with `wrangler secret put`.
 PUBLIC_URL="http://localhost:5180"
 BETTER_AUTH_SECRET=""
 # 32 random bytes, base64. Encrypts platform tokens. Losing it disconnects every account.
@@ -7,6 +7,7 @@ ENCRYPTION_KEY=""
 # Needed once, to create the owner login on a fresh deployment.
 SETUP_CODE=""
 
+# Optional. The Settings screen is the easier place for these, and wins over them.
 # X: https://developer.x.com, an app with OAuth 2.0 enabled
 X_CLIENT_ID=""
 X_CLIENT_SECRET=""

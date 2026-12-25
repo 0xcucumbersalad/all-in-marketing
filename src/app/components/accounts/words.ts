@@ -9,8 +9,6 @@ export interface SignIn {
   platforms: PlatformId[]
   action: string
   about: string
-  /** What the deployment needs before anyone can sign in. */
-  secrets: [string, string] | null
 }
 
 export const SIGN_INS: SignIn[] = [
@@ -20,7 +18,6 @@ export const SIGN_INS: SignIn[] = [
     platforms: ['facebook', 'instagram'],
     action: 'Connect with Meta',
     about: 'One sign-in covers your Pages, the Instagram professional accounts linked to them, and your ad accounts.',
-    secrets: ['META_APP_ID', 'META_APP_SECRET'],
   },
   {
     id: 'x',
@@ -28,23 +25,21 @@ export const SIGN_INS: SignIn[] = [
     platforms: ['x'],
     action: 'Connect X',
     about: 'Connects the account you are signed in to on x.com. For another one, switch there first.',
-    secrets: ['X_CLIENT_ID', 'X_CLIENT_SECRET'],
   },
-  { id: 'bluesky', title: 'Bluesky', platforms: ['bluesky'], action: 'Connect Bluesky', about: 'Uses an app password, so no keys to set up.', secrets: null },
+  { id: 'bluesky', title: 'Bluesky', platforms: ['bluesky'], action: 'Connect Bluesky', about: 'Uses an app password, so no keys to set up.' },
   {
     id: 'threads',
     title: 'Threads',
     platforms: ['threads'],
     action: 'Connect Threads',
     about: 'Has its own sign-in, apart from Facebook and Instagram.',
-    secrets: ['THREADS_APP_ID', 'THREADS_APP_SECRET'],
   },
 ]
 
 /** By the codes in worker/connect/index.ts. */
 export const connectErrorText: Record<string, string> = {
   cancelled: 'The sign-in was cancelled, so nothing was connected.',
-  refused: 'The platform turned the sign-in down, so nothing was connected. If it happens again, compare the app’s settings there with docs/connecting-accounts.md.',
+  refused: 'The platform turned the sign-in down, so nothing was connected. If it happens again, compare your app there with the steps in Settings.',
   signed_out: 'You were signed out of Runsheet before the platform sent you back. Nothing was connected, so connect again.',
   expired: 'That sign-in is no longer valid. Each one works once, for 15 minutes. Connect again.',
   other_browser: 'That sign-in was not started in this browser, or a newer one replaced it. Connect again, and finish in the same browser.',
@@ -53,8 +48,9 @@ export const connectErrorText: Record<string, string> = {
   unavailable: 'The platform did not answer, so nothing was connected. Try again in a few minutes.',
   rate_limited: 'The platform is limiting how often we can ask, so nothing was connected. Wait 15 minutes, then try again.',
   billing: 'The platform says this app has run out of credit or reached its spending limit, so nothing was connected. Add credit in the platform’s developer console, then try again.',
-  not_configured: 'This deployment has no app keys for that platform yet. The section below says which ones to add.',
-  wrong_address: 'Platforms send you back to the address set as PUBLIC_URL, and this is a different one. Open Runsheet at that address and connect from there, or correct PUBLIC_URL.',
+  not_configured: 'There are no app keys for that platform yet. Add them in Settings, then connect.',
+  app_setup: 'The platform did not accept the app that Runsheet signs in through, so nothing was connected. Check its keys in Settings, and its access in the platform’s developer console.',
+  wrong_address: 'Platforms send you back to the app address in Settings, and you are at a different one. Open Runsheet at that address, or make this one the app address in Settings.',
   failed: 'The sign-in could not be finished, so nothing was connected. Try again.',
 }
 export const connectErrorFallback = connectErrorText.failed!

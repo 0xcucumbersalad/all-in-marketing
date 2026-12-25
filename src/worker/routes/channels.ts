@@ -6,6 +6,7 @@ import { type Db, inList, schema } from '../db'
 import { type AppEnv, HttpError, notFound } from '../lib/http'
 import { newId } from '../lib/ids'
 import { toChannel } from '../lib/serialize'
+import { applySettings } from '../lib/settings'
 import { getAdapter } from '../platforms'
 import { PlatformError } from '../platforms/errors'
 import { freshCredentials } from '../publish/credentials'
@@ -15,6 +16,7 @@ const { adAccounts, channels, posts, postTargets } = schema
 type ChannelRow = typeof channels.$inferSelect
 
 export const channelRoutes = new Hono<AppEnv>()
+channelRoutes.use('/channels/:id/check', applySettings)
 
 channelRoutes.get('/channels', async (c) => {
   const rows = await c

@@ -1,6 +1,7 @@
 import { PLATFORMS } from '../../shared/platforms'
 import { type Db, getDb } from '../db'
 import { describe, log } from '../lib/http'
+import { withSettings } from '../lib/settings'
 import { PlatformError } from '../platforms/errors'
 import type { PlatformAdapter, PublishResult } from '../platforms/types'
 import { inWords, isInDoubt, MAX_POLLS, MAX_WAIT_MS, pollDelay, retryOrGiveUp } from './backoff'
@@ -13,10 +14,11 @@ import { loadJob, StorageError, toPublishMedia } from './job'
 /** Queue handler: publishes one target per message, all at once. */
 export async function consumePublishBatch(batch: MessageBatch<PublishMessage>, env: Env, deps: PublishDeps = liveDeps): Promise<void> {
   const db = getDb(env)
+  const ready = withSettings(env, db)
   await Promise.all(
     batch.messages.map(async (message) => {
       try {
-        await publishTarget(env, db, message.body.targetId, deps)
+        await publishTarget(await ready, db, message.body.targetId, deps)
         message.ack()
       } catch (error) {
         // The database is out of reach. Running the message again is safe: only an unclaimed target can be claimed.

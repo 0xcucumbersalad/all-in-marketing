@@ -17,6 +17,7 @@ Node 24 (`nvm use`), Bun as package manager. `bun install && bun run setup && bu
 - **Never post twice.** A target is claimed with a conditional UPDATE before anything is sent. If the request that makes a post public gets no clear answer, throw `PlatformError` with `delivered: 'maybe'`; the target becomes `unknown` and only a person can resolve it.
 - **Text shown to people** says what happened and what to do next, in plain words. Throw `HttpError` from routes and `PlatformError` from adapters; both messages are shown as is.
 - **Secrets.** Credentials are stored only through `encryptJson`. Never log or return tokens. Tokens go in headers or bodies, not URLs, where the platform allows it.
+- **App keys and address** are set on the Settings screen. Code that talks to a platform gets its `env` from `withSettings` or behind `applySettings` (`lib/settings.ts`), never straight from the Worker.
 - **Memory.** 128 MB per isolate. Stream media or read it in parts.
 - D1 allows 100 bound parameters per query: use `inList`, not `inArray`.
 - No request state in module scope.

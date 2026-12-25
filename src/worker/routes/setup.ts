@@ -5,6 +5,7 @@ import { getAuth } from '../auth'
 import { type Db, schema } from '../db'
 import { secretsMatch } from '../lib/crypto'
 import { type AppEnv, HttpError, readJson } from '../lib/http'
+import { saveAddress } from '../lib/settings'
 
 export const setupRoutes = new Hono<AppEnv>()
 
@@ -20,9 +21,13 @@ setupRoutes.post('/setup', async (c) => {
   if (!c.env.SETUP_CODE || !(await secretsMatch(input.code, c.env.SETUP_CODE))) {
     throw new HttpError(403, 'wrong_code', 'That setup code does not match SETUP_CODE on the Worker.')
   }
-  return getAuth(c.env, db, c.req.url, { allowSignUp: true }).api.signUpEmail({
+  const created = await getAuth(c.env, db, c.req.url, { allowSignUp: true }).api.signUpEmail({
     body: { name: input.name, email: input.email, password: input.password },
     headers: c.req.raw.headers,
     asResponse: true,
   })
+  // Whoever knows the setup code opened the app at its real address, so nobody has to write it down anywhere.
+  const { origin } = new URL(c.req.url)
+  if (created.ok && origin !== c.env.PUBLIC_URL) await saveAddress(db, origin)
+  return created
 })

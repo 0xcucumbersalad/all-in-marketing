@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import type { AdAccount, Channel, ConnectStatus } from '@shared/contract'
 import { PLATFORM_IDS } from '@shared/platforms'
@@ -10,7 +10,7 @@ import { AccountRow, AdAccountRow } from '@/components/accounts/AccountRow'
 import { BlueskyDialog } from '@/components/accounts/BlueskyDialog'
 import { PickDialog } from '@/components/accounts/PickDialog'
 import { connectErrorFallback, connectErrorText, SIGN_INS, type SignIn } from '@/components/accounts/words'
-import { PageHeader, Panel } from '@/components/page'
+import { PageHeader, Panel, Section } from '@/components/page'
 import { Button, IconButton } from '@/components/ui/button'
 import { EmptyState, ErrorNotice, Skeleton } from '@/components/ui/feedback'
 import { api, keys, messageOf } from '@/lib/api'
@@ -47,7 +47,7 @@ export default function Accounts() {
         {failed[0] ? <ErrorNotice error={failed[0].error} onRetry={() => failed.forEach((query) => void query.refetch())} /> : null}
         {status.data?.publicMedia === false ? (
           <p className="border-b border-line bg-sunken px-4 py-2.5 sm:px-6">
-            Runsheet is running on a local address. Instagram and Threads fetch photos and videos from it, so posts with media to them need the deployed app.
+            Runsheet is running at a local address. Instagram and Threads fetch photos and videos from it, so posts with media to them need the deployed app.
           </p>
         ) : null}
         {channels.data?.length === 0 ? (
@@ -108,20 +108,6 @@ function AddDemoAccounts() {
   )
 }
 
-/** What it is and how to connect on the left, the accounts on the right. */
-function Section({ title, about, action, children }: { title: string; about: string; action: ReactNode; children?: ReactNode }) {
-  return (
-    <section aria-label={title} className="border-b border-line last:border-b-0 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-x-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 pt-4 pb-2 sm:px-6 lg:block lg:pb-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-muted max-lg:order-last max-lg:col-span-2">{about}</p>
-        <div className="lg:mt-2.5">{action}</div>
-      </div>
-      <div className="min-w-0 pb-2 lg:py-1.5">{children}</div>
-    </section>
-  )
-}
-
 interface SignInSectionProps {
   signIn: SignIn
   /** Null while loading. */
@@ -134,8 +120,15 @@ interface SignInSectionProps {
 function SignInSection({ signIn, channels, adAccounts, status, onConnect }: SignInSectionProps) {
   const ready = signIn.id === 'bluesky' || Boolean(status?.[signIn.id])
   const rows = [...(channels ?? [])].sort((a, b) => signIn.platforms.indexOf(a.platform) - signIn.platforms.indexOf(b.platform))
+  const action = ready ? (
+    <Button onClick={() => onConnect()}>{signIn.action}</Button>
+  ) : status ? (
+    <Button asChild>
+      <Link to={`/settings#${signIn.id}`}>Set up {signIn.title}</Link>
+    </Button>
+  ) : null
   return (
-    <Section title={signIn.title} about={signIn.about} action={ready ? <Button onClick={() => onConnect()}>{signIn.action}</Button> : null}>
+    <Section title={signIn.title} about={signIn.about} action={action}>
       {channels === null ? (
         <div role="status" aria-label="Loading accounts" className="px-4 py-2 sm:px-6 lg:pl-0">
           <Skeleton className="h-9" />
@@ -152,18 +145,9 @@ function SignInSection({ signIn, channels, adAccounts, status, onConnect }: Sign
         </ul>
       ) : null}
       {channels && ready && rows.length + adAccounts.length === 0 ? <Note>No accounts connected.</Note> : null}
-      {status && !ready && signIn.secrets ? <MissingKeys secrets={signIn.secrets} title={signIn.title} /> : null}
+      {status && !ready ? <Note>Needs keys from an app you register there once. Settings has the steps.</Note> : null}
     </Section>
   )
 }
 
 const Note = ({ children }: { children: ReactNode }) => <p className="max-w-3xl px-4 py-2.5 text-muted sm:px-6 lg:pl-0">{children}</p>
-
-const MissingKeys = ({ secrets, title }: { secrets: [string, string]; title: string }) => (
-  <Note>
-    There are no keys for {title} yet, so accounts cannot be connected. Set <Code>{secrets[0]}</Code> and <Code>{secrets[1]}</Code> as described in <Code>docs/connecting-accounts.md</Code> in the
-    repository.
-  </Note>
-)
-
-const Code = ({ children }: { children: string }) => <code className="text-sm whitespace-nowrap text-ink">{children}</code>

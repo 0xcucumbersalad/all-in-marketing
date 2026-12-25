@@ -15,33 +15,21 @@ The portals change their menus often. This guide was checked against the officia
 
 ## Before you start
 
-**1. Know your address.** Sign-ins return to `PUBLIC_URL`, the address of your deployed app, such as `https://runsheet.your-name.workers.dev`. Set it under `vars` in `wrangler.jsonc`, without a slash at the end, and deploy. Then open Runsheet at exactly that address when you connect accounts. In this guide, `<PUBLIC_URL>` stands for it.
+**1. Open Settings at the address you will keep.** Platforms send you back to the app address after you approve. Runsheet takes it from where you created the owner account, such as `https://runsheet.your-name.workers.dev`. If you open Runsheet at another address, such as your own domain, Settings offers to use that one instead. In this guide, `<app address>` stands for it.
 
-**2. Know where the keys go.** Each platform gives you an id and a secret.
-
-| Secret | From |
-| --- | --- |
-| `X_CLIENT_ID`, `X_CLIENT_SECRET` | X, the OAuth 2.0 Client ID and Client Secret |
-| `META_APP_ID`, `META_APP_SECRET` | Meta, the main app id and secret |
-| `THREADS_APP_ID`, `THREADS_APP_SECRET` | Meta, the separate Threads app id and secret |
-
-For the deployed app, run this once for each name and paste the value when asked ([Cloudflare's page on secrets](https://developers.cloudflare.com/workers/configuration/secrets/)):
-
-```sh
-bunx wrangler secret put X_CLIENT_ID
-```
-
-For your own computer, put the same names in `.dev.vars` and restart `bun run dev`. Never commit that file or paste a secret into a chat.
-
-**3. Copy callback addresses exactly.** A callback is where the platform sends you back after you approve. It has to match character for character, including `https` and the missing slash at the end.
+**2. Copy callback addresses from Settings.** A callback is where the platform sends you back after you approve. It has to match character for character, including `https` and the missing slash at the end. Settings shows each one with a Copy button.
 
 | Platform | Callback |
 | --- | --- |
-| X | `<PUBLIC_URL>/api/connect/x/callback` |
-| Facebook, Instagram and ads | `<PUBLIC_URL>/api/connect/meta/callback` |
-| Threads | `<PUBLIC_URL>/api/connect/threads/callback` |
+| X | `<app address>/api/connect/x/callback` |
+| Facebook, Instagram and ads | `<app address>/api/connect/meta/callback` |
+| Threads | `<app address>/api/connect/threads/callback` |
 
-Accounts you connect are stored in the database of the copy you are using. One connected on your computer does not appear in the deployed app, or the other way round.
+**3. Paste the keys into Settings.** Each platform gives you an ID and a secret. Settings stores them encrypted and never shows a secret again. It asks Meta and Threads whether they accept the keys before saving them. X has no such check, so its keys are first tested when you connect.
+
+If you would rather keep the keys out of the database, set them as [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/) with `bunx wrangler secret put`, or in `.dev.vars` on your own computer: `X_CLIENT_ID`, `X_CLIENT_SECRET`, `META_APP_ID`, `META_APP_SECRET`, `THREADS_APP_ID`, `THREADS_APP_SECRET`. Keys saved in Settings win over these. Never commit `.dev.vars` or paste a secret into a chat.
+
+Keys and accounts are stored in the database of the copy you are using. One added on your computer does not appear in the deployed app, or the other way round.
 
 ## Bluesky
 
@@ -72,8 +60,8 @@ A link makes a post about 13 times as expensive, so consider leaving it out on X
 2. Create an app. Give it a name, a description and a use case, such as "Publishes my own business's posts on a schedule".
 3. In the app's settings, turn on user authentication with **OAuth 2.0**. If X asks for permissions, choose read and write.
 4. As the type of app, choose **Web App, Automated App or Bot**. The other two types, Native App and Single Page App, get no Client Secret and will not work here ([Apps](https://docs.x.com/fundamentals/developer-apps)).
-5. Add the callback `<PUBLIC_URL>/api/connect/x/callback`. If X asks for a website, use your business's site.
-6. Copy the **OAuth 2.0 Client ID and Client Secret** at once, because X shows the secret only once. Save them as `X_CLIENT_ID` and `X_CLIENT_SECRET`. The API key, bearer token and access token are other things and are not used.
+5. Add the callback `<app address>/api/connect/x/callback`. If X asks for a website, use your business's site.
+6. Copy the **OAuth 2.0 Client ID and Client Secret** at once, because X shows the secret only once. Paste them into Settings, under X. The API key, bearer token and access token are other things and are not used.
 
 ### Add credits
 
@@ -93,8 +81,8 @@ Sign in to x.com with the account that should post. In Runsheet choose **Connect
 X does not accept `localhost` in a callback, but it does accept `127.0.0.1` ([Apps, callback URLs](https://docs.x.com/fundamentals/developer-apps#callback-urls)). To try it:
 
 1. Add `http://127.0.0.1:5180/api/connect/x/callback` as a second callback in the X console.
-2. In `.dev.vars`, set `PUBLIC_URL="http://127.0.0.1:5180"`.
-3. Run `bun run dev --host 127.0.0.1` and open `http://127.0.0.1:5180`. You will need to sign in to Runsheet again at that address.
+2. Run `bun run dev`, open `http://127.0.0.1:5180` and sign in again there.
+3. In Settings, choose **Use 127.0.0.1:5180**, then add the X keys and connect.
 
 Posts sent this way are real and cost the same.
 
@@ -144,8 +132,8 @@ In the Instagram use case, choose **API setup with Facebook Login**, not the one
 
 ### Add the callback and copy the keys
 
-1. In the left menu open **Facebook Login for Business**, then **Settings**. Under **Valid OAuth redirect URIs** add `<PUBLIC_URL>/api/connect/meta/callback` and save. Meta requires an [exact match and https](https://developers.facebook.com/documentation/facebook-login/security).
-2. Open **App settings**, then **Basic**. Save the App ID as `META_APP_ID` and the App secret as `META_APP_SECRET`.
+1. In the left menu open **Facebook Login for Business**, then **Settings**. Under **Valid OAuth redirect URIs** add `<app address>/api/connect/meta/callback` and save. Meta requires an [exact match and https](https://developers.facebook.com/documentation/facebook-login/security).
+2. Open **App settings**, then **Basic**. Paste the App ID and the App secret into Settings, under Facebook, Instagram and ads.
 3. On the same page fill in the privacy policy, data deletion address, icon, category and contact email.
 
 ### Publish the app, or nobody else sees your posts
@@ -188,7 +176,7 @@ The sign-in for Pages and the Instagram accounts linked to them has no end date,
 
 ### From localhost
 
-Use the deployed app. Meta downloads your photos and videos from `PUBLIC_URL`, so [it has to be reachable from the internet](https://developers.facebook.com/documentation/instagram-platform/content-publishing). That rules out every Instagram post, since they all have media, and Facebook posts with media. Meta's login pages ask for https callbacks and do not say whether localhost is an exception.
+Use the deployed app. Meta downloads your photos and videos from the app address, so [it has to be reachable from the internet](https://developers.facebook.com/documentation/instagram-platform/content-publishing). That rules out every Instagram post, since they all have media, and Facebook posts with media. Meta's login pages ask for https callbacks and do not say whether localhost is an exception.
 
 ## Threads
 
@@ -198,9 +186,9 @@ Threads belongs to Meta but has its own sign-in, its own id and secret, and its 
 
 1. Use the Meta app from above with **Access the Threads API** added, or [create an app](https://developers.facebook.com/apps/creation/) with only that use case.
 2. Open that use case, choose Customize, and add `threads_content_publish`. `threads_basic` is already there.
-3. Open **Settings** in the same place ([Threads use case](https://developers.facebook.com/documentation/development/create-an-app/threads-use-case)). Add `<PUBLIC_URL>/api/connect/threads/callback` as a redirect address.
+3. Open **Settings** in the same place ([Threads use case](https://developers.facebook.com/documentation/development/create-an-app/threads-use-case)). Add `<app address>/api/connect/threads/callback` as a redirect address.
 4. That form also has a deauthorize address and a data deletion address. Runsheet does not act on either, so give your privacy page for both.
-5. Copy the **Threads app ID** and **Threads app secret** from the same page and save them as `THREADS_APP_ID` and `THREADS_APP_SECRET`. They are [not the main app id and secret](https://developers.facebook.com/documentation/threads/get-started#meta-app). Mixing them up is the easiest mistake to make here.
+5. Copy the **Threads app ID** and **Threads app secret** from the same page and paste them into Settings, under Threads. They are [not the main app id and secret](https://developers.facebook.com/documentation/threads/get-started#meta-app). Mixing them up is the easiest mistake to make here.
 
 ### Invite your own account as a tester
 
@@ -229,15 +217,15 @@ In Runsheet choose **Connect Threads**, sign in, and approve both permissions.
 
 ### From localhost
 
-Connect from the deployed app. Meta's [sample app](https://github.com/fbsamples/threads_api) says Threads needs https and does not accept `localhost` as a callback. Threads also downloads photos and videos from `PUBLIC_URL`, so posts with media need the deployed app in any case.
+Connect from the deployed app. Meta's [sample app](https://github.com/fbsamples/threads_api) says Threads needs https and does not accept `localhost` as a callback. Threads also downloads photos and videos from the app address, so posts with media need the deployed app in any case.
 
 ## When something goes wrong
 
 | What you see | What to check |
 | --- | --- |
 | The platform says the callback or redirect address is wrong | It has to match the table at the top exactly: https, no slash at the end, the right platform |
-| Runsheet says there are no app keys for a platform | Both secrets of that platform are set on the copy you are using. `bunx wrangler secret list` shows the names on the deployed app |
-| Runsheet says you are at a different address | Open it at `PUBLIC_URL`, not at another domain that also reaches it |
+| Runsheet says there are no app keys for a platform | Add them in Settings, in the copy you are using |
+| Runsheet says you are at a different address | Open it at the app address shown in Settings, or make the one you are at the app address there |
 | Threads refuses the sign-in | The account accepted the tester invitation, and the keys are the Threads ones |
 | Meta's sign-in works but finds no accounts | You ticked the Page and the Instagram account, the Instagram account is professional, and it is linked to that Page |
 | A post is live for you and nobody else can see it | The Meta app is not published |

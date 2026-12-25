@@ -14,6 +14,7 @@ const DemoFeed = lazyPage(() => import('./pages/DemoFeed'))
 const Library = lazyPage(() => import('./pages/Library'))
 const Accounts = lazyPage(() => import('./pages/Accounts'))
 const Ads = lazyPage(() => import('./pages/Ads'))
+const Settings = lazyPage(() => import('./pages/Settings'))
 
 const Loading = () => (
   <div role="status" className="flex items-center gap-2 p-6 text-muted">
@@ -41,6 +42,7 @@ export function App() {
             <Route path="library" element={<Library />} />
             <Route path="accounts" element={<Accounts />} />
             <Route path="ads" element={<Ads />} />
+            <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

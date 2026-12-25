@@ -23,7 +23,7 @@ The sample accounts are demos. They publish on schedule to a feed inside the app
 
 ## Connect real accounts
 
-Follow [docs/connecting-accounts.md](docs/connecting-accounts.md). Bluesky needs only an app password. X, Meta and Threads each need a developer app, whose keys go in `.dev.vars` locally and in Worker secrets in production.
+Bluesky needs only an app password: open Accounts and connect it. X, Meta and Threads each need a developer app of your own. Open Settings, follow the steps there and paste its keys. [docs/connecting-accounts.md](docs/connecting-accounts.md) has the long version.
 
 Instagram and Threads download media from a public address, so posts with media to those two work only from the deployed app.
 
@@ -36,7 +36,7 @@ bunx wrangler r2 bucket create all-in-marketing-media
 bunx wrangler queues create all-in-marketing-publish
 ```
 
-Set `PUBLIC_URL` in `wrangler.jsonc` to the address the Worker will have. Then set the secrets:
+Then set the secrets:
 
 ```bash
 openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET
@@ -48,14 +48,14 @@ openssl rand -base64 24                             # same again; you need it on
 bunx wrangler secret put SETUP_CODE
 ```
 
-Platform sign-ins are encrypted with `ENCRYPTION_KEY`. Without your copy, a lost key means reconnecting every account. Then:
+Platform sign-ins and app keys are encrypted with `ENCRYPTION_KEY`. Without your copy, a lost key means adding the app keys again and reconnecting every account. Then:
 
 ```bash
 bun run db:migrate:remote
 bun run deploy
 ```
 
-Open the address and create the owner account with your setup code.
+Open the address and create the owner account with your setup code. Runsheet remembers that address as its own; Settings can change it. Platform keys go in Settings too.
 
 ## What it costs
 

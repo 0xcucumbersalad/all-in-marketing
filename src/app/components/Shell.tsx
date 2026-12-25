@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { CalendarDays, CircleUser, Images, ListChecks, LogOut, Megaphone, PenLine, Users } from 'lucide-react'
+import { CalendarDays, CircleUser, Images, ListChecks, LogOut, Megaphone, PenLine, Settings, Users } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ const sections = [
   { to: '/library', label: 'Library', icon: Images },
   { to: '/ads', label: 'Ads', icon: Megaphone },
   { to: '/accounts', label: 'Accounts', icon: Users },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export function Shell({ user, children }: { user: Me['user']; children: ReactNode }) {

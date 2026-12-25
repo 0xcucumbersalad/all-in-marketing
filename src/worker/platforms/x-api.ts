@@ -72,7 +72,7 @@ export async function requestTokens(env: Env, fetcher: Fetcher, params: Record<s
 
   const { error } = tokenErrorSchema.safeParse(answer).data ?? {}
   if (status === 401 || error === 'invalid_client' || error === 'unauthorized_client') {
-    throw new PlatformError('internal', "X did not accept this app's own keys. Check X_CLIENT_ID and X_CLIENT_SECRET against console.x.com, then try again.")
+    throw new PlatformError('internal', "X did not accept this app's own keys. Check them in Settings against console.x.com, then try again.")
   }
   if (status === 429) throw new PlatformError('rate_limited', 'X is limiting how often sign-ins can be renewed.', { retryable: true, retryAfterSeconds })
   // 400 is how OAuth turns down the code or token itself. Anything else says nothing about it.

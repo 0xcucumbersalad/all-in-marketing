@@ -5,10 +5,12 @@ import { codeChallenge, ConnectFailure, connectStatus, failureCode, findProvider
 import { connectBluesky } from '../connect/bluesky'
 import { claimSession, closeSession, openSession, parkAccounts, readParked, saveChannel, savePicked, SESSION_SECONDS, toChoices } from '../connect/store'
 import { type AppContext, type AppEnv, HttpError, log, notFound, readJson } from '../lib/http'
+import { applySettings } from '../lib/settings'
 import { PlatformError } from '../platforms/errors'
 import type { OAuthProvider } from '../platforms/types'
 
 export const connectRoutes = new Hono<AppEnv>()
+connectRoutes.use('/connect/*', applySettings)
 
 const COOKIE = 'connect'
 const cookiePrefix = (env: Env) => (env.PUBLIC_URL.startsWith('https:') ? ('host' as const) : undefined)
@@ -93,7 +95,7 @@ connectRoutes.get('/connect/:provider/start', async (c) => {
   const provider = requireProvider(c)
   return orBackToAccounts(c, provider, async () => {
     if (!provider.isConfigured(c.env)) throw new ConnectFailure('not_configured')
-    // The platform returns to PUBLIC_URL. Started from another address, the cookie and the login would not be there.
+    // The platform returns to the app's address. Started from another address, the cookie and the login would not be there.
     if (new URL(c.req.url).origin !== new URL(c.env.PUBLIC_URL).origin) throw new ConnectFailure('wrong_address')
 
     const session = await openSession(c.get('db'), provider.id)

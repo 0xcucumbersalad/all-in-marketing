@@ -53,7 +53,7 @@ const markedBy = (at: number) => eq(ads.updatedAt, at)
 
 async function openClient(ctx: AdsContext, account: AccountRow): Promise<AdsClient> {
   if (account.isDemo) return demoAdsClient(account)
-  if (!ctx.env.META_APP_SECRET) throw new HttpError(503, 'meta_not_configured', 'Ads need META_APP_ID and META_APP_SECRET on the Worker. Add them, then connect Facebook again.')
+  if (!ctx.env.META_APP_SECRET) throw new HttpError(503, 'meta_not_configured', 'Ads need the keys of your Meta app. Add them in Settings, then connect Facebook again.')
   const reconnect = new HttpError(409, 'meta_auth', `The sign-in for the ad account ${account.name} has expired. Connect Facebook again on the Accounts screen, then retry.`)
   if (!account.credentials || (account.tokenExpiresAt !== null && account.tokenExpiresAt <= Date.now())) throw reconnect
 

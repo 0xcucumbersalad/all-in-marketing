@@ -3,6 +3,7 @@ import type {
   AdAudience,
   AdStatus,
   ChannelStatus,
+  ConnectProvider,
   EventKind,
   MediaKind,
   PostStatus,
@@ -164,11 +165,19 @@ export const demoFeed = sqliteTable(
 export const connectSessions = sqliteTable('connect_sessions', {
   /** Doubles as the OAuth `state` value. */
   id: text('id').primaryKey(),
-  provider: text('provider').$type<'x' | 'meta' | 'threads'>().notNull(),
+  provider: text('provider').$type<ConnectProvider>().notNull(),
   codeVerifier: text('code_verifier').notNull(),
   /** AES-GCM ciphertext of ConnectedAccount[] once the platform has called back. */
   accounts: text('accounts'),
   expiresAt: integer('expires_at').notNull(),
+})
+
+/** What the owner set on the Settings screen. Wins over the Worker's own variables and secrets (lib/settings.ts). */
+export const settings = sqliteTable('settings', {
+  key: text('key').$type<'address' | `app:${ConnectProvider}`>().primaryKey(),
+  /** The address as it is. App keys as AES-GCM ciphertext of { id, secret }. */
+  value: text('value').notNull(),
+  updatedAt: integer('updated_at').notNull(),
 })
 
 export const adAccounts = sqliteTable('ad_accounts', {

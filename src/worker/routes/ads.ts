@@ -3,8 +3,10 @@ import { activateAdSchema, createAdSchema } from '../../shared/contract'
 import { type AdsContext, activateAd, createAd, deleteAd, listAds, pauseAd } from '../ads/lifecycle'
 import { disconnectAccount, listAccounts, listBoostable } from '../ads/records'
 import { type AppContext, type AppEnv, readJson } from '../lib/http'
+import { applySettings } from '../lib/settings'
 
 export const adRoutes = new Hono<AppEnv>()
+adRoutes.use('/ads/*', applySettings)
 
 const contextOf = (c: AppContext): AdsContext => ({ db: c.get('db'), env: c.env, fetch: (input, init) => fetch(input, init) })
 

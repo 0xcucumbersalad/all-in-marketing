@@ -124,9 +124,9 @@ describe('coming back from the platform', () => {
 
   it('refuses a cookie made up from the state', async () => {
     const { state } = await start(h.browser())
-    const { connectRoutes } = await import('../src/worker/routes/connect')
-    const response = await connectRoutes.request(`${ORIGIN}/connect/x/callback?state=${state}&code=good`, { headers: { cookie: `__Host-connect=${state}` } }, h.env)
-    expect(connectError(response)).toBe('other_browser')
+    const forger = h.browser({ '__Host-connect': state })
+    expect(connectError(await forger('GET', `/api/connect/x/callback?state=${state}&code=good`))).toBe('other_browser')
+    expect(fake.x.exchange).not.toHaveBeenCalled()
   })
 
   it('refuses a session of another provider', async () => {

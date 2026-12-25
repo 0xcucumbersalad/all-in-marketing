@@ -79,7 +79,7 @@ export function requirePublicUrl(env: Pick<Env, 'PUBLIC_URL'>, platform: string)
   if (url?.protocol === 'https:' && !isLocal) return
   throw new PlatformError(
     'media',
-    `${platform} downloads images and videos from the internet, and this copy of the app is not reachable there (PUBLIC_URL is ${env.PUBLIC_URL || 'not set'}). Send this post from the deployed app.`,
+    `${platform} downloads images and videos from the internet, and this copy of the app is not reachable there (its address is ${env.PUBLIC_URL || 'not set'}). Send this post from the deployed app.`,
   )
 }
 
@@ -228,7 +228,7 @@ export function toPlatformError(error: GraphErrorBody, { platform, publishes = f
     return build('duplicate', `${platform} refused this post because it repeats the one before it. Change the text, then retry.`)
   }
   if (isDownloadFailure(code) || subcode === IG.downloadFailed) {
-    return build('media', `${platform} could not download the media from this app. Check that PUBLIC_URL is the address of the deployed app, then retry.`)
+    return build('media', `${platform} could not download the media from this app. Check the app address in Settings, then retry.`)
   }
   if (subcode === IG.downloadTimeout) {
     return build('media', `${platform} took too long to download the media.`, { retryable: true })

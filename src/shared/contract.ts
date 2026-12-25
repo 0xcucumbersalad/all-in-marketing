@@ -51,9 +51,49 @@ export interface ConnectStatus {
   x: boolean
   meta: boolean
   threads: boolean
-  /** Whether PUBLIC_URL is reachable by Meta, so Instagram and Threads can fetch media. */
+  /** Whether Meta can reach this app's address, so Instagram and Threads can fetch media. */
   publicMedia: boolean
 }
+
+// ---------------------------------------------------------------- settings
+
+/** The keys of the app that the owner registered at a platform. The secret never comes back out. */
+export interface AppKeys {
+  /** `saved` on the Settings screen, or set as secrets on the `worker`. Null when there are none. */
+  source: 'saved' | 'worker' | null
+  id: string | null
+  savedAt: number | null
+  /** The address to register at the platform. */
+  callback: string
+}
+
+export interface Settings {
+  /** Where platforms send people back to, and where Meta downloads media from. */
+  address: string
+  /** Whether Meta can reach it. */
+  addressIsPublic: boolean
+  apps: Record<ConnectProvider, AppKeys>
+}
+
+const key = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(6, 'That is too short. Copy the whole value again.')
+    .max(max, 'That is too long to be a key. Copy only the value.')
+    .regex(/^[\x21-\x7e]+$/, 'There is a space or an unusual character in it. Copy only the value.')
+
+export const saveKeysSchema = z.object({
+  id: key(200),
+  secret: key(400),
+  /**
+   * What the person agreed to after being asked. `reconnect`: accounts connected
+   * through the old app have to be connected again. `refused`: the platform
+   * turned these keys down.
+   */
+  accept: z.array(z.enum(['reconnect', 'refused'])).max(2).default([]),
+})
+export type SaveKeysInput = z.input<typeof saveKeysSchema>
 
 /** An account found at a platform after sign-in, waiting to be picked. */
 export interface ConnectChoice {

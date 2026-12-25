@@ -10,6 +10,7 @@ import { connectRoutes } from './routes/connect'
 import { mediaRoutes } from './routes/media'
 import { postRoutes } from './routes/posts'
 import { publicMediaRoutes } from './routes/public-media'
+import { settingsRoutes } from './routes/settings'
 import { setupRoutes } from './routes/setup'
 
 export const app = new Hono<AppEnv>()
@@ -58,6 +59,7 @@ app.use('/api/*', async (c, next) => {
 app.route('/api', postRoutes)
 app.route('/api', channelRoutes)
 app.route('/api', connectRoutes)
+app.route('/api', settingsRoutes)
 app.route('/api', mediaRoutes)
 app.route('/api', activityRoutes)
 app.route('/api', adRoutes)

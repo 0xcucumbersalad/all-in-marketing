@@ -28,6 +28,7 @@ export const CONNECT_ERRORS = [
   'rate_limited',
   'billing',
   'not_configured',
+  'app_setup',
   'wrong_address',
   'failed',
 ] as const
@@ -49,7 +50,8 @@ const byPlatformError: Record<PlatformErrorCode, ConnectErrorCode> = {
   connection_lost: 'unavailable',
   duplicate: 'failed',
   media: 'failed',
-  internal: 'failed',
+  // During a sign-in, this is the platform turning down our app and not the person.
+  internal: 'app_setup',
 }
 
 /** Reduces whatever a provider threw to one of our codes. Its message may quote the platform, so it goes nowhere. */

@@ -33,7 +33,8 @@ function localCron(): Plugin {
 
 export default defineConfig({
   plugins: [cloudflare(), react(), tailwindcss(), localCron()],
-  server: { port: Number(process.env.PORT ?? 5180), strictPort: true, watch: { ignored: ['**/.claude/**', '**/.wrangler/**'] } },
+  // 127.0.0.1 answers for localhost too, and X only sends people back to the first.
+  server: { host: '127.0.0.1', port: Number(process.env.PORT ?? 5180), strictPort: true, watch: { ignored: ['**/.claude/**', '**/.wrangler/**'] } },
   resolve: {
     alias: {
       '@shared': path.resolve(import.meta.dirname, './src/shared'),
