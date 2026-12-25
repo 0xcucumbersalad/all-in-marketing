@@ -27,7 +27,7 @@ export function findUrls(text: string): TextRange[] {
   })
 }
 
-const HASHTAG_PATTERN = /(?<=^|[\s(])#[\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*/gu
+const HASHTAG_PATTERN = /(?<=^|[\s(])#[\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*/gu
 
 export function findHashtags(text: string): TextRange[] {
   return Array.from(text.matchAll(HASHTAG_PATTERN), (match) => ({
