@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { canRetry } from '@/components/ui/feedback'
 import { Dialog } from '@/components/ui/overlay'
 import type { Blocker } from './draft'
 import type { Backup } from './local'
@@ -103,9 +104,11 @@ export function SaveStatus({ state, dirty, onRetry }: { state: SessionState; dir
         <p>
           Not saved. {offline ? 'The server cannot be reached. Your text is kept in this browser and saves when the connection is back.' : error instanceof Error ? error.message : ''}
         </p>
-        <Button size="sm" onClick={onRetry}>
-          Try again
-        </Button>
+        {canRetry(error) ? (
+          <Button size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
       </div>
     )
   }

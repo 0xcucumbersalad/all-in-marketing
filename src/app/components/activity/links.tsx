@@ -12,6 +12,9 @@ export const platformName = (channel: LogChannel) => PLATFORMS[channel.platform]
 /** "today at 9:00 am", for the middle of a sentence. */
 export const inSentence = (at: number) => formatDayTime(at).replace(/^(Today|Tomorrow|Yesterday)/, (day) => day.toLowerCase())
 
+/** Opens the log at one entry that needs a person. */
+export const problemLink = (targetId: string) => `/activity?view=attention&target=${encodeURIComponent(targetId)}`
+
 export const linkStyle = 'font-semibold text-pine underline decoration-pine/40 underline-offset-2 hover:decoration-pine'
 
 /** Where a person can see what this account has posted. */

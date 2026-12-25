@@ -4,6 +4,8 @@ import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import type { Channel, Post, PostTarget } from '@shared/contract'
 import { PLATFORMS } from '@shared/platforms'
+import { problemLink } from '@/components/activity/links'
+import { startingTime } from '@/components/composer/times'
 import { MediaThumb } from '@/components/MediaThumb'
 import { PlatformMark } from '@/components/platform'
 import { Button } from '@/components/ui/button'
@@ -12,7 +14,7 @@ import { Tag } from '@/components/ui/feedback'
 import { messageOf } from '@/lib/api'
 import { formatDayTime, fromLocalInput, toLocalInput } from '@/lib/format'
 import { isEditable, targetLabel, targetTone } from '@/lib/status'
-import { openingTime, whyRefused } from './dates'
+import { whyRefused } from './dates'
 import { type ChannelMap, stateOf, toneOf } from './posts'
 import type { PostActions } from './usePostActions'
 
@@ -67,7 +69,7 @@ function TargetRow({ target, channel }: { target: PostTarget; channel: Channel |
       ) : null}
       {target.errorMessage ? <p className={clsx('text-sm', target.status === 'unknown' ? 'text-plum' : 'text-brick-deep')}>{target.errorMessage}</p> : null}
       {problem ? (
-        <Link to="/activity?view=attention" className="self-start text-sm font-semibold underline underline-offset-2">
+        <Link to={problemLink(target.id)} className="self-start text-sm font-semibold underline underline-offset-2">
           {target.status === 'failed' ? 'Fix it in Activity' : 'Settle it in Activity'}
         </Link>
       ) : null}
@@ -95,7 +97,7 @@ function PlatformLink({ url, name }: { url: string; name: string }) {
 /** Moving without dragging. Works to the minute, and for any date. */
 function MoveForm({ post, now, actions, onDone }: { post: Post; now: number; actions: PostActions; onDone: () => void }) {
   const draft = post.status === 'draft'
-  const [value, setValue] = useState(() => toLocalInput(post.scheduledAt ?? openingTime(new Date(now), now)))
+  const [value, setValue] = useState(() => toLocalInput(post.scheduledAt ?? startingTime(new Date(now))))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -117,7 +119,7 @@ function MoveForm({ post, now, actions, onDone }: { post: Post; now: number; act
 
   return (
     <form onSubmit={submit} noValidate className="flex items-end gap-2">
-      <Field label={draft ? 'Goes out at' : 'Move to'} error={error} className="min-w-0 flex-1">
+      <Field label="Goes out at" error={error} className="min-w-0 flex-1">
         <Input
           type="datetime-local"
           value={value}
@@ -129,7 +131,7 @@ function MoveForm({ post, now, actions, onDone }: { post: Post; now: number; act
         />
       </Field>
       <Button type="submit" busy={busy} icon={CalendarClock} disabled={!draft && fromLocalInput(value, post.scheduledAt) === post.scheduledAt} className={error ? 'self-start mt-5.5' : undefined}>
-        {draft ? 'Schedule post' : 'Move post'}
+        {draft ? 'Schedule post' : 'Change time'}
       </Button>
     </form>
   )
@@ -159,7 +161,7 @@ export function PostButtons({ post, actions, onDone, ask }: { post: Post; action
       ) : null}
       {post.status === 'scheduled' ? (
         <Button size="sm" icon={CalendarOff} onClick={() => run(() => actions.unschedule(post))}>
-          Take off schedule
+          Take off the schedule
         </Button>
       ) : null}
       <Button size="sm" icon={Copy} onClick={() => run(() => actions.duplicate(post))}>

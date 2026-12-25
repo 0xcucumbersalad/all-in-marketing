@@ -66,6 +66,16 @@ describe('posts close together', () => {
     expect(placed.every((slab) => slab.height >= SLAB_HEIGHT)).toBe(true)
   })
 
+  it.each([2, 3, 4, 9])('starts all of %i posts at the same time inside their own quarter hour', (count) => {
+    const minutes = [...Array.from({ length: count }, () => at(9)), at(15)]
+    for (const available of [300, 760, 1_400]) {
+      const scale = fitScale({ days: [minutes, [at(11)]], unfolded: new Set() }, available)
+      const placed = expectClear(minutes, scale)
+      for (const slab of placed.slice(0, count)) expect(slab.top).toBeLessThanOrEqual(yAt(scale, at(9, 15)))
+      expect(placed.at(-1)!.top).toBeCloseTo(yAt(scale, at(15)))
+    }
+  })
+
   it('gives a crowd one line each', () => {
     const minutes = Array.from({ length: 10 }, () => at(9))
     const scale = scaleFor([minutes])

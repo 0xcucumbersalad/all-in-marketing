@@ -7,6 +7,7 @@ import { DemoTag } from '@/components/platform'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/ui/feedback'
 import { Field, Input, Select } from '@/components/ui/field'
+import { useLeaveGuard } from '@/components/useLeaveGuard'
 import { api, keys } from '@/lib/api'
 import { timeZoneName } from '@/lib/format'
 import { formatMoney } from '@shared/money'
@@ -30,7 +31,8 @@ interface CreateAdProps {
 
 export function CreateAd({ initial, posts: allPosts, accounts, notice }: CreateAdProps) {
   const posts = usablePosts(allPosts, accounts)
-  const [draft, setDraft] = useState(() => prefill(initial, posts, accounts))
+  const [opened] = useState(() => prefill(initial, posts, accounts))
+  const [draft, setDraft] = useState(opened)
   // Problems are pointed out once someone has left a field or tried to go on, not while they type.
   const [left, setLeft] = useState<ReadonlySet<DraftField>>(new Set())
   const [tried, setTried] = useState(false)
@@ -65,6 +67,14 @@ export function CreateAd({ initial, posts: allPosts, accounts, notice }: CreateA
     },
     // After a failure too: the server keeps a failed ad in the list.
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.ads(), exact: true }),
+  })
+
+  const changed = JSON.stringify(draft) !== JSON.stringify(opened)
+  useLeaveGuard({
+    title: 'Leave this ad?',
+    dirty: () => changed,
+    // Once it is being created, it is in the list whether or not someone stays here.
+    reason: () => (changed && !create.isPending ? 'It has not been created yet, and what you filled in will be lost.' : null),
   })
 
   const submit = (event: FormEvent) => {

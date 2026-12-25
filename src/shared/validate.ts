@@ -21,6 +21,7 @@ export function validateTarget({ platform, text, media, options }: TargetDraft):
   const over = rules.countChars(text) - rules.maxChars
   if (over > 0) error(`${plural(over, 'character')} over the ${rules.maxChars.toLocaleString('en')} that ${rules.name} allows.`)
 
+  const instead = `or untick ${rules.name} and post there separately.`
   const images = media.filter((m) => m.kind === 'image')
   const videos = media.filter((m) => m.kind === 'video')
 
@@ -28,10 +29,10 @@ export function validateTarget({ platform, text, media, options }: TargetDraft):
     if (limits.required) error(`${rules.name} needs an image or a video.`)
     else if (!text.trim()) error('Write something or add media.')
   }
-  if (images.length > limits.maxImages) error(`${rules.name} allows ${plural(limits.maxImages, 'image')} in a post.`)
-  if (videos.length > limits.maxVideos) error(`${rules.name} allows ${plural(limits.maxVideos, 'video')} in a post.`)
+  if (images.length > limits.maxImages) error(`${rules.name} allows ${plural(limits.maxImages, 'image')} in a post. Remove ${images.length - limits.maxImages}, ${instead}`)
+  if (videos.length > limits.maxVideos) error(`${rules.name} allows ${plural(limits.maxVideos, 'video')} in a post. Remove ${videos.length - limits.maxVideos}, ${instead}`)
   if (images.length > 0 && videos.length > 0 && !limits.canMix) {
-    error(`${rules.name} cannot mix images and video in one post.`)
+    error(`${rules.name} cannot mix images and video in one post. Keep one kind, ${instead}`)
   }
 
   for (const item of media) {

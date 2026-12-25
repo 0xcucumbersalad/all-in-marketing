@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import type { Channel, Post, PostTarget } from '@shared/contract'
+import { problemLink } from '@/components/activity/links'
 import { PageHeader } from '@/components/page'
 import { ChannelLabel } from '@/components/platform'
 import { Button } from '@/components/ui/button'
@@ -79,7 +81,8 @@ export function SentPost({ id, channels }: { id: string; channels: Channel[] }) 
         <div className="grid bg-surface sm:mx-6 sm:mb-6 lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_42rem]">
           <section aria-label="Accounts" className="px-4 py-4 sm:px-5">
             <p className="text-muted">
-              {post.scheduledAt ? `Went out ${whenInSentence(post.scheduledAt)}. ` : ''}A post that has started publishing cannot be changed. Duplicate it to use it again.
+              {post.scheduledAt ? `${post.targets.some((target) => target.status === 'published') ? 'Went out' : 'Was due'} ${whenInSentence(post.scheduledAt)}. ` : ''}
+              {post.targets.some(needsPerson) ? 'What has been sent cannot be changed. Where it failed, you can fix it and try again in Activity.' : 'A post that has started publishing cannot be changed. Duplicate it to use it again.'}
             </p>
             <ul className="pt-3">
               {post.targets.map((target) => (
@@ -100,6 +103,8 @@ export function SentPost({ id, channels }: { id: string; channels: Channel[] }) 
   )
 }
 
+const needsPerson = ({ status }: PostTarget) => status === 'failed' || status === 'unknown'
+
 function SentTarget({ target, channel }: { target: PostTarget; channel: Channel | undefined }) {
   return (
     <li className="border-t border-line py-2.5">
@@ -112,7 +117,12 @@ function SentTarget({ target, channel }: { target: PostTarget; channel: Channel 
         ) : null}
         <Tag tone={targetTone[target.status]}>{targetLabel[target.status]}</Tag>
       </div>
-      {target.errorMessage ? <p className="pt-1.5 pl-9.5 text-sm text-brick">{target.errorMessage}</p> : null}
+      {target.errorMessage ? <p className={clsx('pt-1.5 pl-9.5 text-sm', target.status === 'unknown' ? 'text-plum' : 'text-brick')}>{target.errorMessage}</p> : null}
+      {needsPerson(target) ? (
+        <Link to={problemLink(target.id)} className="ml-9.5 inline-block pt-1 text-sm font-semibold underline underline-offset-2">
+          {target.status === 'failed' ? 'Fix it in Activity' : 'Settle it in Activity'}
+        </Link>
+      ) : null}
     </li>
   )
 }

@@ -37,7 +37,7 @@ function FixForm({ item: { target, channel }, post, busy, onSave, onCancel }: Fi
     () => validateTarget({ platform: channel.platform, text, media: post.media, options: target.options }),
     [channel.platform, text, post.media, target.options],
   )
-  const length = rules.countChars(text)
+  const left = rules.maxChars - rules.countChars(text)
   const blocked = busy || hasErrors(issues)
 
   const save = (event: FormEvent | KeyboardEvent) => {
@@ -58,8 +58,8 @@ function FixForm({ item: { target, channel }, post, busy, onSave, onCancel }: Fi
             className="field-sizing-content max-h-96 min-h-28"
           />
         </Field>
-        <p className={clsx('text-sm', length > rules.maxChars ? 'font-semibold text-brick' : 'text-muted')}>
-          {length.toLocaleString('en')} of {rules.maxChars.toLocaleString('en')} characters
+        <p className={clsx('text-sm', left < 0 ? 'font-semibold text-brick' : 'text-muted')}>
+          {left < 0 ? `${(-left).toLocaleString('en')} characters too many` : `${left.toLocaleString('en')} characters left`}
         </p>
         <ul aria-live="polite" className="text-sm">
           {issues.map((issue) => (

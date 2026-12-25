@@ -26,6 +26,8 @@ createRoot(document.getElementById('root')!).render(
           <App />
           <Toaster
             position="top-center"
+            // One at a time: an older one would peek out from behind with half its words.
+            visibleToasts={1}
             style={{ fontFamily: 'inherit' }}
             // Clear of the bar at the top, and never over the actions at the bottom of a page.
             offset={{ top: 64 }}

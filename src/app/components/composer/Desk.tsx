@@ -8,9 +8,11 @@ import type { Channel } from '@shared/contract'
 import { PLATFORM_IDS, PLATFORMS } from '@shared/platforms'
 import { MediaPicker } from '@/components/MediaPicker'
 import { PageHeader } from '@/components/page'
+import { PublishSummary } from '@/components/PublishSummary'
 import { Button, IconButton, Segmented } from '@/components/ui/button'
 import { Tag } from '@/components/ui/feedback'
 import { Menu, useConfirm } from '@/components/ui/overlay'
+import { useLeaveGuard } from '@/components/useLeaveGuard'
 import { api, keys, messageOf } from '@/lib/api'
 import { AccountList, type AccountActions, ownTextId, rowId } from './AccountList'
 import { type Blocker, blockers, changeTarget, checkTargets, formatUsd, hasContent, inOrder, MAX_MEDIA, pick, totalCost, unpick } from './draft'
@@ -23,7 +25,6 @@ import { forgetLists } from './refresh'
 import { conflictOf, type Session, type SessionState } from './session'
 import { TextBox } from './TextBox'
 import { startingTime, whenInSentence } from './times'
-import { useLeaveGuard } from './useLeaveGuard'
 import { useUploads } from './useUploads'
 
 type OpenDialog = 'schedule' | 'blocked' | null
@@ -72,6 +73,7 @@ export function Desk({
   }
 
   useLeaveGuard({
+    title: 'Leave this post?',
     dirty: session.isDirty,
     reason: () => {
       if (active > 0) return 'Files are still uploading. Leaving stops them.'
@@ -99,7 +101,7 @@ export function Desk({
     unpick: (ids) => pickAccounts((current) => unpick(current, ids)),
     customise(channelId) {
       session.edit((current) => changeTarget(current, channelId, { bodyOverride: current.body }))
-      focusSoon(ownTextId(channelId))
+      focusSoon(ownTextId(channelId), { atEnd: true })
     },
     useShared(channelId) {
       const own = draft.targets.find((target) => target.channelId === channelId)?.bodyOverride ?? null
@@ -279,6 +281,8 @@ export function Desk({
               Change time
             </Button>
           </span>
+        ) : suggestedAt && suggestedAt > Date.now() ? (
+          <span className="text-sm max-sm:order-last max-sm:basis-full">Not scheduled yet. Planned for {whenInSentence(suggestedAt)}.</span>
         ) : null}
         {/* As tall as the menu that appears on the first save, so nothing jumps while typing. */}
         <span className="flex min-h-9 min-w-0 items-center gap-2 pointer-coarse:min-h-11">
@@ -296,7 +300,7 @@ export function Desk({
         </span>
       </PageHeader>
 
-      <div className="sticky top-13 z-20 flex border-b border-line bg-ground px-4 py-2 sm:px-6 lg:hidden [&>div]:w-full [&_button]:h-9 [&_button]:flex-1">
+      <div className="sticky top-13 z-20 flex border-b border-line bg-ground px-4 py-2 sm:px-6 lg:hidden [@media(max-height:32rem)]:static [&>div]:w-full [&_button]:h-9 [&_button]:flex-1">
         <Segmented
           label="Show"
           value={pane}
@@ -447,27 +451,12 @@ export function Desk({
   )
 }
 
-function PublishSummary({ names, cost }: { names: string[]; cost: number }) {
-  return (
-    <>
-      <p>It goes out right away and cannot be taken back from here.</p>
-      <ul className="mt-2 max-h-60 overflow-y-auto border-t border-line text-ink">
-        {names.map((name) => (
-          <li key={name} className="border-b border-line py-1.5">
-            {name}
-          </li>
-        ))}
-      </ul>
-      {cost > 0 ? <p className="mt-2">X charges {formatUsd(cost)} for this post.</p> : null}
-    </>
-  )
-}
-
-/** After dialogs have closed and handed the focus back. */
-function focusSoon(id: string) {
+/** After dialogs have closed and handed the focus back. `atEnd` puts the cursor after the text, not before it. */
+function focusSoon(id: string, { atEnd = false } = {}) {
   setTimeout(() => {
     const element = document.getElementById(id)
     element?.focus({ preventScroll: true })
+    if (atEnd && element instanceof HTMLTextAreaElement) element.setSelectionRange(element.value.length, element.value.length)
     element?.scrollIntoView({ block: 'center' })
   }, 60)
 }

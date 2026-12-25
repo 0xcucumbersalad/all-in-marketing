@@ -33,6 +33,22 @@ export class RequestError extends Error {
   }
 }
 
+/** Whether the server has stopped accepting our session. `Shell` watches it and offers to sign in. */
+let signedOut = false
+const watchers = new Set<() => void>()
+function setSignedOut(next: boolean) {
+  if (signedOut === next) return
+  signedOut = next
+  for (const watcher of watchers) watcher()
+}
+export const signedOutStore = {
+  get: () => signedOut,
+  subscribe(watcher: () => void) {
+    watchers.add(watcher)
+    return () => void watchers.delete(watcher)
+  },
+}
+
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Try again.')
 
 type Query = Record<string, string | number | undefined>
@@ -58,9 +74,12 @@ async function request<T>(method: string, path: string, options: { json?: unknow
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const error = (body as Partial<ApiError> | null)?.error
-    const fallback = (body as { message?: string } | null)?.message ?? `The server answered with an error (${response.status}).`
+    // `/me` is how `App` finds out, and it shows the sign-in page by itself.
+    if (error?.code === 'signed_out' && path !== '/me') setSignedOut(true)
+    const fallback = (body as { message?: string } | null)?.message ?? 'Runsheet could not do that. Try again in a minute.'
     throw new RequestError(response.status, error?.code ?? 'unknown', error?.message ?? fallback)
   }
+  if (path === '/me') setSignedOut(false)
   return body as T
 }
 

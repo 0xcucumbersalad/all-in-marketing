@@ -1,13 +1,12 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/ui/feedback'
 import { Field, Input } from '@/components/ui/field'
-import { api, keys } from '@/lib/api'
+import { api } from '@/lib/api'
 
 /** Signs the owner in, or creates the owner the first time a deployment is opened. */
 export function SignIn() {
-  const queryClient = useQueryClient()
   const setup = useQuery({ queryKey: ['setup'], queryFn: api.setupNeeded })
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -22,10 +21,11 @@ export function SignIn() {
     try {
       if (creating) await api.setup({ code: value('code'), name: value('name'), email: value('email'), password: value('password') })
       else await api.signIn(value('email'), value('password'))
-      await queryClient.invalidateQueries({ queryKey: keys.me() })
+      // A fresh load, because the address can be ahead of the router: a new post
+      // gets its own on the first save, and this brings back that post.
+      window.location.reload()
     } catch (reason) {
       setError(reason)
-    } finally {
       setBusy(false)
     }
   }

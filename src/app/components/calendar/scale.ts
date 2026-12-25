@@ -74,10 +74,20 @@ function countSteps(minutes: number[]): Map<number, number> {
   return counts
 }
 
-/** From each occupied step to the next one that day: how many pixels its slabs need. */
+/**
+ * How many pixels the slabs of one day need, and between which steps. Every
+ * slab has to start inside its own quarter hour, or it would sit beside a later
+ * time than its own; all of them have to end before the next post.
+ */
 function neededRoom(minutes: number[]) {
   const steps = [...countSteps(minutes)]
-  return steps.map(([from, count], index) => ({ from, to: steps[index + 1]?.[0] ?? STEPS_PER_DAY, pixels: count * (slabHeight(count) + SLAB_GAP) }))
+  return steps.flatMap(([from, count], index) => {
+    const each = slabHeight(count) + SLAB_GAP
+    return [
+      { from, to: from + 1, pixels: (count - 1) * each },
+      { from, to: steps[index + 1]?.[0] ?? STEPS_PER_DAY, pixels: count * each },
+    ]
+  })
 }
 
 export function buildScale(input: ScaleInput, hourHeight: number): Scale {
@@ -145,8 +155,8 @@ export interface Placement {
 
 /**
  * Where each slab of one day goes. `slabs` are in time order. A slab takes the
- * height it would like as far as the next one allows, and never less than the
- * scale has kept for it.
+ * height it would like as far as the next one and its own quarter hour allow,
+ * and never less than the scale has kept for it.
  */
 export function placeSlabs(scale: Scale, slabs: { minutes: number; wanted: number }[]): Placement[] {
   const groups = [...Map.groupBy(slabs, (slab) => stepOf(slab.minutes))]
@@ -154,7 +164,9 @@ export function placeSlabs(scale: Scale, slabs: { minutes: number; wanted: numbe
     const start = scale.offsets[step]!
     const end = scale.offsets[groups[index + 1]?.[0] ?? STEPS_PER_DAY]!
     const least = slabHeight(group.length)
-    const most = Math.max(least, Math.floor((end - start) / group.length) - SLAB_GAP)
+    const evenly = (room: number, count: number) => (count === 0 ? Infinity : Math.floor(room / count) - SLAB_GAP)
+    const quarter = scale.offsets[step + 1]! - start
+    const most = Math.max(least, Math.min(evenly(end - start, group.length), evenly(quarter, group.length - 1)))
     let top = start
     return group.map(({ wanted }) => {
       const placement = { top, height: Math.min(most, Math.max(least, wanted)) }

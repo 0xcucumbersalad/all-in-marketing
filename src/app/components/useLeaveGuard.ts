@@ -5,9 +5,9 @@ import { useConfirm } from '@/components/ui/overlay'
 /**
  * Asks before a link in the app is followed, or the tab is closed, while
  * something would be left unfinished. `reason` is null when leaving is fine.
- * The Back button cannot be stopped; unsaved text is kept in this browser.
+ * The Back button cannot be stopped.
  */
-export function useLeaveGuard({ reason, dirty }: { reason: () => string | null; dirty: () => boolean }) {
+export function useLeaveGuard({ title, reason, dirty }: { title: string; reason: () => string | null; dirty: () => boolean }) {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { pathname } = useLocation()
@@ -33,7 +33,7 @@ export function useLeaveGuard({ reason, dirty }: { reason: () => string | null; 
       if (!body && !routerIsBehind) return
       event.preventDefault()
       event.stopPropagation()
-      if (!body || (await confirm({ title: 'Leave this post?', body, action: 'Leave' }))) navigate(link.pathname + link.search + link.hash)
+      if (!body || (await confirm({ title, body, action: 'Leave' }))) navigate(link.pathname + link.search + link.hash)
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     document.addEventListener('click', onClick, { capture: true })
@@ -41,5 +41,5 @@ export function useLeaveGuard({ reason, dirty }: { reason: () => string | null; 
       window.removeEventListener('beforeunload', onBeforeUnload)
       document.removeEventListener('click', onClick, { capture: true })
     }
-  }, [confirm, navigate, pathname])
+  }, [confirm, navigate, pathname, title])
 }

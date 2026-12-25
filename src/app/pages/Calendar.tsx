@@ -77,7 +77,7 @@ export default function Calendar() {
   const channels = new Map((channelsQuery.data ?? []).map((channel) => [channel.id, channel]))
   const posts = (settle(scheduled.data, range) ?? []).filter((post) => post.status !== 'draft' && post.scheduledAt !== null && goesTo(post, account))
   const drafts = settle(draftsQuery.data, { status: 'draft' })?.filter((post) => goesTo(post, account))
-  const actions = usePostActions()
+  const actions = usePostActions(channels)
   const onDrop = (post: Post, at: number) => {
     setDropped({ ...post, status: 'scheduled', scheduledAt: at })
     void actions.drop(post, at)

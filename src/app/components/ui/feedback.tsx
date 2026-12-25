@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { messageOf } from '@/lib/api'
+import { messageOf, RequestError } from '@/lib/api'
 import { Button } from './button'
 
 export function Spinner({ className }: { className?: string }) {
@@ -44,12 +44,15 @@ export function EmptyState({ title, children, action }: { title: string; childre
   )
 }
 
+/** Once signed out, trying again cannot help. `Shell` offers to sign in at the top of the page. */
+export const canRetry = (error: unknown) => !(error instanceof RequestError && error.code === 'signed_out')
+
 export function ErrorNotice({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
   return (
     <div role="alert" className={clsx('flex flex-wrap items-center gap-x-3 gap-y-2 bg-brick-wash px-3 py-2 text-brick-deep', className)}>
       <CircleAlert size={16} aria-hidden className="shrink-0" />
       <p className="min-w-0 flex-1">{messageOf(error)}</p>
-      {onRetry ? (
+      {onRetry && canRetry(error) ? (
         <Button size="sm" onClick={onRetry}>
           Try again
         </Button>

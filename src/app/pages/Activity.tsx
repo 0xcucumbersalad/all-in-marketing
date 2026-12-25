@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { ActivityItem } from '@shared/contract'
 import { PLATFORMS } from '@shared/platforms'
-import { useActivityLog, type View, VIEWS } from '@/components/activity/data'
+import { rowId, useActivityLog, type View, VIEWS } from '@/components/activity/data'
 import { LogRow } from '@/components/activity/LogRow'
 import { PageHeader, Panel } from '@/components/page'
 import { Button, Segmented } from '@/components/ui/button'
@@ -27,12 +27,15 @@ export default function Activity() {
       (current) => {
         if (value) current.set(name, value)
         else current.delete(name)
+        current.delete('target')
         return current
       },
       { replace: true },
     )
 
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  /** Followed from a post that failed: that row starts open. */
+  const wanted = params.get('target')
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(wanted ? [wanted] : []))
   const toggle = (id: string) =>
     setOpen((current) => {
       const next = new Set(current)
@@ -49,6 +52,23 @@ export default function Activity() {
   const counts = attention.counts ?? log.counts
   const loading = log.isPending || (view === 'all' && attention.isPending)
   const now = log.dataUpdatedAt
+
+  const wantedIsHere = !loading && log.items.some((item) => item.target.id === wanted)
+  const brought = useRef(false)
+  useEffect(() => {
+    if (!wanted || !wantedIsHere || brought.current) return
+    brought.current = true
+    const element = document.getElementById(rowId(wanted))
+    element?.focus({ preventScroll: true })
+    element?.scrollIntoView({ block: 'center' })
+  }, [wanted, wantedIsHere])
+
+  // The menu counts on its own, every 30 seconds. Without this the two would disagree until then.
+  const queryClient = useQueryClient()
+  const attentionCount = counts?.attention
+  useEffect(() => {
+    if (attentionCount !== undefined) void queryClient.invalidateQueries({ queryKey: keys.activity({ counts: true }), exact: true })
+  }, [queryClient, attentionCount])
 
   const row = (item: ActivityItem) => (
     <LogRow

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Link2, PenLine, Trash2 } from 'lucide-react'
-import { type FormEvent, type ReactNode, useEffect, useEffectEvent, useId, useState } from 'react'
-import { Link } from 'react-router'
+import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useId, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import type { Media } from '@shared/contract'
 import { Button, IconButton } from '@/components/ui/button'
@@ -26,6 +26,7 @@ interface MediaDetailProps {
 export function MediaDetail({ media, place, total, onStep, onClose }: MediaDetailProps) {
   const queryClient = useQueryClient()
   const ask = useConfirm()
+  const navigate = useNavigate()
   const noteId = useId()
   /** What has been typed and not saved. Null when nothing has. */
   const [draft, setDraft] = useState<string | null>(null)
@@ -69,6 +70,13 @@ export function MediaDetail({ media, place, total, onStep, onClose }: MediaDetai
     save.reset()
     remove.reset()
     go()
+  }
+  const compose = `/compose?media=${media.id}`
+  const onCompose = (event: MouseEvent) => {
+    // In a new tab or window, this page and what was typed stay.
+    if (!changed || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    void leave(() => navigate(compose))
   }
   const askToDelete = async () => {
     if (await confirm({ title: `Delete this ${kind}?`, body: `${media.filename} will be gone for good, and its link will stop working.`, action: `Delete ${kind}`, danger: true })) remove.mutate()
@@ -115,7 +123,7 @@ export function MediaDetail({ media, place, total, onStep, onClose }: MediaDetai
         Copy link
       </Button>
       <Button asChild variant="primary">
-        <Link to={`/compose?media=${media.id}`}>
+        <Link to={compose} onClick={onCompose}>
           <PenLine size={16} aria-hidden />
           Write a post with this
         </Link>

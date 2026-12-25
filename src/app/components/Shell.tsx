@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { CalendarDays, CircleUser, Images, ListChecks, LogOut, Megaphone, PenLine, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import type { Me } from '@shared/contract'
-import { api, keys, messageOf } from '@/lib/api'
+import { api, keys, messageOf, signedOutStore } from '@/lib/api'
+import { rescueFocus } from '@/lib/focus'
 import { Button } from './ui/button'
 import { Menu } from './ui/overlay'
 
@@ -26,6 +27,15 @@ export function Shell({ user, children }: { user: Me['user']; children: ReactNod
     refetchInterval: 30_000,
   })
   const attention = counts.data?.attention ?? 0
+
+  const signedOut = useSyncExternalStore(signedOutStore.subscribe, signedOutStore.get)
+
+  const { pathname } = useLocation()
+  const shown = useRef(pathname)
+  useEffect(() => {
+    if (shown.current !== pathname) rescueFocus()
+    shown.current = pathname
+  }, [pathname])
 
   const signOut = async () => {
     try {
@@ -65,7 +75,7 @@ export function Shell({ user, children }: { user: Me['user']; children: ReactNod
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Button asChild className="border-0 bg-marigold! text-ink! hover:bg-white!">
+          <Button asChild className="border-0 bg-marigold! text-ink! hover:bg-white! focus-visible:outline-marigold">
             <Link to="/compose">
               <PenLine size={16} aria-hidden />
               Write a post
@@ -81,6 +91,16 @@ export function Shell({ user, children }: { user: Me['user']; children: ReactNod
           />
         </div>
       </div>
+
+      {signedOut ? (
+        <div role="alert" className="sticky top-13 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-plum-wash px-4 py-2 text-plum sm:px-6">
+          <p className="min-w-0 flex-1 basis-60">You have been signed out, so nothing can be saved. A post you are writing is kept in this browser.</p>
+          {/* Finds out that the session is gone, and `App` shows the sign-in page at this address. */}
+          <Button size="sm" onClick={() => void queryClient.invalidateQueries({ queryKey: keys.me() })}>
+            Sign in
+          </Button>
+        </div>
+      ) : null}
 
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none max-md:pb-16">
         {children}
