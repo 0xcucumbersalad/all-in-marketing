@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "all-in-marketing",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+
+  // The SPA is served straight from static assets, which are free and
+  // unmetered. Only API calls and public media reach the Worker.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/m/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "all-in-marketing",
+      // Replace with the id printed by `wrangler d1 create all-in-marketing`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "src/worker/db/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "all-in-marketing-media" }],
+  "queues": {
+    "producers": [{ "binding": "PUBLISH_QUEUE", "queue": "all-in-marketing-publish" }],
+    "consumers": [
+      {
+        "queue": "all-in-marketing-publish",
+        "max_batch_size": 5,
+        "max_batch_timeout": 1,
+        // Retries are scheduled by the consumer itself, which knows whether a
+        // resend is safe. These only cover a crash before a job is claimed.
+        "max_retries": 3
+      }
+    ]
+  },
+
+  // Every minute: send what is due. The same run sweeps stuck jobs and
+  // refreshes platform tokens that are close to expiring.
+  "triggers": { "crons": ["* * * * *"] },
+
+  // 5 minutes of CPU, so large video uploads to X and Bluesky fit.
+  "limits": { "cpu_ms": 300000 },
+
+  "vars": {
+    // Where this Worker is reachable from the internet. Instagram and Threads
+    // download media from here. Local development overrides it in .dev.vars.
+    "PUBLIC_URL": "https://all-in-marketing.example.workers.dev"
+  }
+}

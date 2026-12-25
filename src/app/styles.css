@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * Runsheet's visual rules
+ *
+ * Colour means state, nothing else. Pine is booked, marigold is happening now,
+ * brick has failed, plum needs a person to check. Anything already published
+ * goes back to grey, so what is left to do is what stands out.
+ *
+ * Archivo is one family with a width axis. Narrow for dense labels and times,
+ * normal for reading, wide for page titles.
+ *
+ * Corners: 3px on things you press, 2px on calendar slabs, 8px on dialogs.
+ * Shadows only on things that float: menus, dialogs, a slab being dragged.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-ground: #dfe5e8;
+  --color-surface: #ffffff;
+  --color-sunken: #eef2f4;
+  --color-ink: #17232e;
+  --color-muted: #52616e;
+  --color-line: #c7d0d6;
+  --color-line-strong: #8896a1;
+
+  --color-pine: #0f5b4a;
+  --color-pine-deep: #0a4336;
+  --color-pine-wash: #dcebe6;
+  --color-marigold: #f2b417;
+  --color-marigold-deep: #6b4b00;
+  --color-marigold-wash: #fdf1cf;
+  --color-brick: #b3301c;
+  --color-brick-deep: #8c2212;
+  --color-brick-wash: #fbe5e0;
+  --color-plum: #6d3b8f;
+  --color-plum-wash: #f0e6f6;
+
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.3125rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.375rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.95rem;
+
+  --radius-*: initial;
+  --radius-slab: 2px;
+  --radius-control: 3px;
+  --radius-panel: 8px;
+  --radius-full: 999px;
+
+  --shadow-*: initial;
+  --shadow-float: 0 1px 2px rgb(23 35 46 / 0.18), 0 10px 28px -6px rgb(23 35 46 / 0.32);
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-variant-numeric: tabular-nums;
+    min-height: 100dvh;
+  }
+  button,
+  [role='button'],
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-marigold);
+    color: var(--color-ink);
+  }
+}
+
+@utility type-title {
+  font-stretch: 114%;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+}
+@utility type-narrow {
+  font-stretch: 84%;
+}
+
+@layer utilities {
+  .fade-in {
+    animation: fade-in 120ms ease-out;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
