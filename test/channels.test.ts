@@ -106,7 +106,7 @@ describe('checking a sign-in', () => {
     expect(JSON.stringify(answer)).not.toContain('credentials')
     expect(refresh.mock.calls[0]![0].credentials).toEqual({ accessToken: 'old' })
     expect((await channel('a')).credentials).not.toBe(before)
-    expect((await channel('a')).refreshLockedUntil).toBe(0)
+    expect((await channel('a')).refreshLockedUntil).toBeLessThanOrEqual(Date.now())
   })
 
   it('marks it for reconnecting when the platform turns it down', async () => {
@@ -120,7 +120,8 @@ describe('checking a sign-in', () => {
     refresh.mockRejectedValue(new PlatformError('unavailable', 'X is having trouble (503).', { retryable: true }))
     const response = await browse('POST', '/api/channels/a/check')
     expect(response.status).toBe(503)
-    expect(await channel('a')).toMatchObject({ status: 'active', refreshLockedUntil: 0 })
+    expect((await channel('a')).status).toBe('active')
+    expect((await channel('a')).refreshLockedUntil).toBeLessThanOrEqual(Date.now())
   })
 
   it('clears a warning only when a renewal proves the sign-in works', async () => {
@@ -132,11 +133,17 @@ describe('checking a sign-in', () => {
     expect(await check('page')).toMatchObject(refused)
   })
 
-  it('asks to reconnect when time is up and it cannot be renewed, or when it cannot be decrypted', async () => {
+  it('asks to reconnect when time is up and it cannot be renewed', async () => {
     await addChannel('page', { platform: 'facebook', tokenExpiresAt: Date.now() - 1 })
-    await addChannel('moved', { credentials: await encryptJson({}, h.env.ENCRYPTION_KEY, 'channel:x:someone-else') })
     expect((await check('page')).statusReason).toContain('has run out')
-    expect((await check('moved')).statusReason).toContain('can no longer be read')
+  })
+
+  it('refuses a sign-in copied from another account, without blaming the account', async () => {
+    await addChannel('moved', { credentials: await encryptJson({}, h.env.ENCRYPTION_KEY, 'channel:x:someone-else') })
+    const response = await browse('POST', '/api/channels/moved/check')
+    expect(response.ok).toBe(false)
+    expect(((await response.json()) as { error: { message: string } }).error.message).toContain('cannot be read')
+    expect((await channel('moved')).status).toBe('active')
   })
 
   it('does not bring back an account that was disconnected while the platform was answering', async () => {

@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { activateAdSchema, createAdSchema } from '../../shared/contract'
 import { type AdsContext, activateAd, createAd, deleteAd, listAds, pauseAd } from '../ads/lifecycle'
-import { listAccounts, listBoostable } from '../ads/records'
+import { disconnectAccount, listAccounts, listBoostable } from '../ads/records'
 import { type AppContext, type AppEnv, readJson } from '../lib/http'
 
 export const adRoutes = new Hono<AppEnv>()
@@ -15,6 +15,11 @@ function finish<T>(c: AppContext, work: Promise<T>): Promise<T> {
 }
 
 adRoutes.get('/ads/accounts', async (c) => c.json(await listAccounts(c.get('db'))))
+
+adRoutes.delete('/ads/accounts/:id', async (c) => {
+  await disconnectAccount(c.get('db'), c.req.param('id'))
+  return c.body(null, 204)
+})
 
 adRoutes.get('/ads/boostable', async (c) => c.json(await listBoostable(c.get('db'))))
 

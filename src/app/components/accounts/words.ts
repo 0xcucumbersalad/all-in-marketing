@@ -45,6 +45,7 @@ export const SIGN_INS: SignIn[] = [
 export const connectErrorText: Record<string, string> = {
   cancelled: 'The sign-in was cancelled, so nothing was connected.',
   refused: 'The platform turned the sign-in down, so nothing was connected. If it happens again, compare the app’s settings there with docs/connecting-accounts.md.',
+  signed_out: 'You were signed out of Runsheet before the platform sent you back. Nothing was connected, so connect again.',
   expired: 'That sign-in is no longer valid. Each one works once, for 15 minutes. Connect again.',
   other_browser: 'That sign-in was not started in this browser, or a newer one replaced it. Connect again, and finish in the same browser.',
   no_accounts:

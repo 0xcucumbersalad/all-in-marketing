@@ -40,7 +40,11 @@ app.route('/api', setupRoutes)
 // Everything below needs a signed-in owner.
 app.use('/api/*', async (c, next) => {
   const session = await getAuth(c.env, c.get('db'), c.req.url).api.getSession({ headers: c.req.raw.headers })
-  if (!session) throw new HttpError(401, 'signed_out', 'Sign in to continue.')
+  if (!session) {
+    // Platforms send people back here as a page, where JSON would be no help.
+    if (/^\/api\/connect\/\w+\/(start|callback)$/.test(c.req.path)) return c.redirect('/accounts?connect_error=signed_out')
+    throw new HttpError(401, 'signed_out', 'Sign in to continue.')
+  }
   c.set('userId', session.user.id)
   if (c.req.path === '/api/me') {
     const { id, name, email } = session.user

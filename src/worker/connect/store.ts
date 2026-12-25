@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt, lte, ne } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lte, ne } from 'drizzle-orm'
 import type { Channel, ConnectChoice, ConnectProvider } from '../../shared/contract'
 import type { PlatformId } from '../../shared/platforms'
 import { type Db, inList, schema } from '../db'
@@ -6,12 +6,9 @@ import { decryptJson, encryptJson } from '../lib/crypto'
 import { HttpError } from '../lib/http'
 import { newId } from '../lib/ids'
 import { toChannel } from '../lib/serialize'
-import { PlatformError } from '../platforms/errors'
-import type { ConnectedAccount, PlatformAdapter } from '../platforms/types'
-import { plainFetch } from './index'
+import type { ConnectedAccount } from '../platforms/types'
 
 const { adAccounts, channels, connectSessions } = schema
-type ChannelRow = typeof channels.$inferSelect
 
 // ---------------------------------------------------------------- sessions
 
@@ -78,7 +75,7 @@ export async function toChoices(db: Db, found: ConnectedAccount[]): Promise<Conn
       .select({ platform: channels.platform, externalId: channels.externalId })
       .from(channels)
       .where(and(inList(channels.externalId, ids), ne(channels.status, 'disconnected'))),
-    db.select({ externalId: adAccounts.externalId }).from(adAccounts).where(inList(adAccounts.externalId, ids)),
+    db.select({ externalId: adAccounts.externalId }).from(adAccounts).where(and(inList(adAccounts.externalId, ids), isNotNull(adAccounts.credentials))),
   ])
   const connected = new Set([...channelRows.map(keyOf), ...adRows.map((row) => keyOf({ platform: 'meta_ads', ...row }))])
   return found.map((account) => ({
@@ -150,45 +147,4 @@ export async function savePicked(env: Env, db: Db, sessionId: string, picked: Co
   const keys = new Set(saved.map(keyOf))
   const rows = await db.select().from(channels).where(inList(channels.externalId, saved.map((account) => account.externalId)))
   return rows.filter((row) => keys.has(keyOf(row))).map(toChannel)
-}
-
-// ------------------------------------------------------------- credentials
-
-/**
- * Stand-in for `freshCredentials` in publish/credentials.ts, with the same
- * shape: the channel's credentials, renewed first when they are close to
- * running out. Throws PlatformError `auth` when the person has to reconnect.
- */
-export async function freshCredentials(env: Env, db: Db, channel: ChannelRow, adapter: PlatformAdapter<unknown>): Promise<unknown> {
-  if (!channel.credentials) throw new PlatformError('auth', 'There is no saved sign-in for this account. Reconnect it.')
-  const context = channelContext(channel)
-  const credentials = await decryptJson<unknown>(channel.credentials, env.ENCRYPTION_KEY, context)
-  const now = Date.now()
-  if (!adapter.refresh || channel.tokenExpiresAt === null || channel.tokenExpiresAt - now > (adapter.refreshWithinMs ?? 0)) return credentials
-
-  const [locked] = await db
-    .update(channels)
-    .set({ refreshLockedUntil: now + 60_000 })
-    .where(and(eq(channels.id, channel.id), lt(channels.refreshLockedUntil, now)))
-    .returning({ id: channels.id })
-  if (!locked) throw new PlatformError('unavailable', 'This sign-in is being renewed right now. Try again in a minute.', { retryable: true })
-
-  // Only over the credentials that were read, so a disconnect or reconnect in the meantime wins.
-  const ifUnchanged = and(eq(channels.id, channel.id), eq(channels.credentials, channel.credentials))
-  try {
-    const renewed = await adapter.refresh({ env, fetch: plainFetch, credentials })
-    await db
-      .update(channels)
-      .set({
-        credentials: await encryptJson(renewed.credentials, env.ENCRYPTION_KEY, context),
-        tokenExpiresAt: renewed.tokenExpiresAt,
-        refreshLockedUntil: 0,
-        updatedAt: Date.now(),
-      })
-      .where(ifUnchanged)
-    return renewed.credentials
-  } catch (error) {
-    await db.update(channels).set({ refreshLockedUntil: 0 }).where(ifUnchanged)
-    throw error
-  }
 }

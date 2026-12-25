@@ -2,16 +2,16 @@ import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { type PlatformId, PLATFORMS } from '../../shared/platforms'
 import { toHttpError } from '../connect'
-import { freshCredentials } from '../connect/store'
 import { type Db, inList, schema } from '../db'
 import { type AppEnv, HttpError, notFound } from '../lib/http'
 import { newId } from '../lib/ids'
 import { toChannel } from '../lib/serialize'
 import { getAdapter } from '../platforms'
 import { PlatformError } from '../platforms/errors'
+import { freshCredentials } from '../publish/credentials'
 import { rollupPost } from '../publish/rollup'
 
-const { channels, posts, postTargets } = schema
+const { adAccounts, channels, posts, postTargets } = schema
 type ChannelRow = typeof channels.$inferSelect
 
 export const channelRoutes = new Hono<AppEnv>()
@@ -66,6 +66,7 @@ channelRoutes.post('/channels/demo', async (c) => {
       .returning()
     added.push(row!)
   }
+  await db.insert(adAccounts).values({ id: newId(), externalId: 'act_demo', name: 'Demo ads', currency: 'USD', isDemo: true, createdAt: now }).onConflictDoNothing()
   return c.json(added.map(toChannel))
 })
 
@@ -87,8 +88,6 @@ async function signInProblem(env: Env, db: Db, channel: ChannelRow): Promise<str
   } catch (error) {
     if (error instanceof PlatformError && error.code === 'auth') return error.message
     if (error instanceof PlatformError) throw toHttpError(error)
-    // AES-GCM's answer to the wrong key or to ciphertext from another row.
-    if (error instanceof Error && error.name === 'OperationError') return `The saved sign-in can no longer be read. ${RECONNECT}`
     throw error
   }
   const { credentials, tokenExpiresAt } = await requireChannel(db, channel.id)

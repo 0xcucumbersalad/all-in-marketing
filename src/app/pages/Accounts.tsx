@@ -97,7 +97,7 @@ function AddDemoAccounts() {
     mutationFn: api.addDemoChannels,
     onSuccess: (added) => {
       toast.success(added.length === 1 ? 'Added 1 demo account' : `Added ${added.length} demo accounts`)
-      return queryClient.invalidateQueries({ queryKey: keys.channels() })
+      return Promise.all([keys.channels(), keys.ads()].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
     onError: (error) => toast.error(messageOf(error)),
   })

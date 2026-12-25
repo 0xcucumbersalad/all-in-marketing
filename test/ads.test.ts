@@ -46,6 +46,25 @@ describe('lists', () => {
   })
 })
 
+describe('disconnecting an ad account', () => {
+  const stored = () => rig.sqlite.prepare("SELECT credentials FROM ad_accounts WHERE id = 'usd'").get() as { credentials: string | null }
+
+  it('deletes the sign-in, takes it off the list and keeps its ads', async () => {
+    await pausedAd()
+    expect((await rig.request('DELETE', '/ads/accounts/usd')).status).toBe(204)
+    expect(stored().credentials).toBeNull()
+    expect((await rig.request<AdAccount[]>('GET', '/ads/accounts')).body.map((account) => account.id)).not.toContain('usd')
+    expect((await rig.request<Ad[]>('GET', '/ads')).body).toHaveLength(1)
+  })
+
+  it('is refused while an ad is running, which could then not be paused', async () => {
+    const ad = await pausedAd()
+    await rig.request('POST', `/ads/${ad.id}/activate`, { confirmedTotal: TOTAL })
+    expect(await rig.request('DELETE', '/ads/accounts/usd')).toMatchObject({ status: 409, error: { code: 'ads_running' } })
+    expect(stored().credentials).not.toBeNull()
+  })
+})
+
 describe('creating', () => {
   it('makes a campaign, ad set, creative and ad, all paused', async () => {
     const ad = await pausedAd()

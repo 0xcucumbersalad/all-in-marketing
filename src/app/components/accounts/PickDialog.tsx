@@ -10,7 +10,6 @@ import { ErrorNotice, Skeleton, Tag } from '@/components/ui/feedback'
 import { Checkbox } from '@/components/ui/field'
 import { Dialog } from '@/components/ui/overlay'
 import { api, keys } from '@/lib/api'
-import { discardSignIn } from './requests'
 import { accountLine } from './words'
 
 const ORDER: ConnectChoice['platform'][] = ['facebook', 'instagram', 'x', 'bluesky', 'threads', 'meta_ads']
@@ -38,7 +37,7 @@ export function PickDialog({ sessionId, onClose }: { sessionId: string; onClose:
   const cancel = () => {
     if (save.isPending) return
     // It runs out by itself in 15 minutes if this does not get through.
-    if (found.data) void discardSignIn(sessionId).catch(() => {})
+    if (found.data) void api.discardSignIn(sessionId).catch(() => {})
     onClose()
   }
 

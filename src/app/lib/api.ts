@@ -75,7 +75,8 @@ export const api = {
   setup: (input: SetupInput) => post<unknown>('/setup', input),
 
   channels: () => get<Channel[]>('/channels'),
-  disconnectChannel: (id: string) => request<void>('DELETE', `/channels/${id}`),
+  /** Without `force` this is refused as `has_scheduled` while posts are booked on the account. */
+  disconnectChannel: (id: string, force = false) => request<void>('DELETE', `/channels/${id}`, { query: { force: force ? 1 : undefined } }),
   /** Asks the platform whether the saved sign-in still works. */
   checkChannel: (id: string) => post<Channel>(`/channels/${id}/check`),
   addDemoChannels: () => post<Channel[]>('/channels/demo'),
@@ -84,6 +85,8 @@ export const api = {
   /** Open with a full page load; it redirects to the platform. */
   connectUrl: (provider: ConnectProvider) => `/api/connect/${provider}/start`,
   connectChoices: (sessionId: string) => get<ConnectChoice[]>(`/connect/pending/${sessionId}`),
+  /** Throws away what a sign-in found, tokens included. */
+  discardSignIn: (sessionId: string) => request<void>('DELETE', `/connect/pending/${sessionId}`),
   pickAccounts: (sessionId: string, keys: string[]) => post<Channel[]>(`/connect/pending/${sessionId}`, { keys }),
 
   posts: (query: { from?: number; to?: number; status?: PostStatus; limit?: number }) => get<Post[]>('/posts', query),
@@ -112,6 +115,8 @@ export const api = {
   deleteMedia: (id: string) => request<void>('DELETE', `/media/${id}`),
 
   adAccounts: () => get<AdAccount[]>('/ads/accounts'),
+  /** Deletes the saved sign-in. Refused while one of its ads is running. */
+  disconnectAdAccount: (id: string) => request<void>('DELETE', `/ads/accounts/${id}`),
   boostablePosts: () => get<BoostablePost[]>('/ads/boostable'),
   ads: () => get<Ad[]>('/ads'),
   createAd: (input: CreateAdInput) => post<Ad>('/ads', input),

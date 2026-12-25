@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, ne, notExists, or } from 'drizzle-orm'
 import type { Ad, AdAccount, BoostablePost } from '../../shared/contract'
 import { type Db, inList, schema } from '../db'
-import { notFound } from '../lib/http'
+import { HttpError, notFound } from '../lib/http'
 import { mediaUrl } from '../lib/serialize'
 
 const { adAccounts, ads, channels, media, postMedia, posts, postTargets } = schema
@@ -74,7 +74,27 @@ async function findThumbnails(db: Db, postIds: string[]): Promise<Map<string, st
   return new Map(rows.map((row) => [row.postId, mediaUrl(row.key)]))
 }
 
-export const listAccounts = (db: Db): Promise<AdAccount[]> => db.select(accountColumns).from(adAccounts).orderBy(asc(adAccounts.isDemo), asc(adAccounts.name))
+/** An account without a sign-in was disconnected, and is only kept for the ads it made. */
+export const listAccounts = (db: Db): Promise<AdAccount[]> =>
+  db
+    .select(accountColumns)
+    .from(adAccounts)
+    .where(or(adAccounts.isDemo, isNotNull(adAccounts.credentials)))
+    .orderBy(asc(adAccounts.isDemo), asc(adAccounts.name))
+
+/** Deletes the saved sign-in. Refused while an ad could be spending, because we could no longer pause it. */
+export async function disconnectAccount(db: Db, id: string): Promise<void> {
+  const spending = db.select({ id: ads.id }).from(ads).where(and(eq(ads.adAccountId, adAccounts.id), inArray(ads.status, ['creating', 'active'])))
+  const cleared = await db
+    .update(adAccounts)
+    .set({ credentials: null, tokenExpiresAt: null })
+    .where(and(eq(adAccounts.id, id), eq(adAccounts.isDemo, false), notExists(spending)))
+    .returning({ id: adAccounts.id })
+  if (cleared.length > 0) return
+  const account = await findAccount(db, id)
+  if (!account || account.isDemo) throw notFound('That ad account')
+  throw new HttpError(409, 'ads_running', `${account.name} has an ad running. Pause it under Ads first, because it could not be paused from here afterwards.`)
+}
 
 export async function listBoostable(db: Db): Promise<BoostablePost[]> {
   const rows = await selectPromoted(db)

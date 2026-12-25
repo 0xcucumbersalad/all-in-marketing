@@ -10,7 +10,6 @@ import { Button, IconButton } from '@/components/ui/button'
 import { Tag } from '@/components/ui/feedback'
 import { Menu, type MenuItem, useConfirm } from '@/components/ui/overlay'
 import { api, keys, messageOf, RequestError } from '@/lib/api'
-import { disconnectChannel } from './requests'
 import { accountLine, signInState } from './words'
 
 const textLink = 'font-semibold underline underline-offset-2 hover:text-pine'
@@ -55,7 +54,7 @@ export function AccountRow({ channel, onReconnect }: { channel: Channel; onRecon
       })
       if (!sure) return false
       try {
-        await disconnectChannel(channel.id)
+        await api.disconnectChannel(channel.id)
       } catch (error) {
         if (!(error instanceof RequestError && error.code === 'has_scheduled')) throw error
         const anyway = await confirm({
@@ -65,7 +64,7 @@ export function AccountRow({ channel, onReconnect }: { channel: Channel; onRecon
           danger: true,
         })
         if (!anyway) return false
-        await disconnectChannel(channel.id, true)
+        await api.disconnectChannel(channel.id, true)
       }
       return true
     },
@@ -116,8 +115,29 @@ export function AccountRow({ channel, onReconnect }: { channel: Channel; onRecon
   )
 }
 
-/** Ad accounts come with the Meta sign-in and are only used on the Ads screen, so there is nothing to do here. */
+/** Ad accounts come with the Meta sign-in and are only used on the Ads screen. */
 export function AdAccountRow({ account }: { account: AdAccount }) {
+  const queryClient = useQueryClient()
+  const confirm = useConfirm()
+  const disconnect = useMutation({
+    mutationFn: async () => {
+      const sure = await confirm({
+        title: `Disconnect the ad account ${account.name}?`,
+        body: 'Runsheet deletes the saved sign-in and can no longer create or change ads there. Ads you already made stay in Meta Ads Manager.',
+        action: 'Disconnect',
+        danger: true,
+      })
+      if (sure) await api.disconnectAdAccount(account.id)
+      return sure
+    },
+    onSuccess: (done) => {
+      if (!done) return
+      toast.success(`Disconnected ${account.name}`)
+      return queryClient.invalidateQueries({ queryKey: keys.ads() })
+    },
+    onError: (error) => toast.error(messageOf(error)),
+  })
+
   return (
     <Row
       name={
@@ -138,6 +158,14 @@ export function AdAccountRow({ account }: { account: AdAccount }) {
         <span>
           Used for <Link to="/ads" className={textLink}>ads</Link>
         </span>
+      }
+      actions={
+        account.isDemo ? null : (
+          <Menu
+            trigger={<IconButton size="sm" icon={Ellipsis} label={`More for ${account.name}`} />}
+            items={[{ label: 'Disconnect', icon: Unplug, danger: true, onSelect: () => disconnect.mutate() }]}
+          />
+        )
       }
     />
   )
