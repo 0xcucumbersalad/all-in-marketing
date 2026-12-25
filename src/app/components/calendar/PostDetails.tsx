@@ -101,7 +101,7 @@ function MoveForm({ post, now, actions, onDone }: { post: Post; now: number; act
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const at = fromLocalInput(value)
+    const at = fromLocalInput(value, post.scheduledAt)
     if (Number.isNaN(at)) return setError('Pick a date and a time.')
     const refused = whyRefused(at, Date.now())
     if (refused) return setError(`${refused}. Pick a later time.`)
@@ -128,7 +128,7 @@ function MoveForm({ post, now, actions, onDone }: { post: Post; now: number; act
           }}
         />
       </Field>
-      <Button type="submit" busy={busy} icon={CalendarClock} disabled={!draft && fromLocalInput(value) === post.scheduledAt} className={error ? 'self-start mt-5.5' : undefined}>
+      <Button type="submit" busy={busy} icon={CalendarClock} disabled={!draft && fromLocalInput(value, post.scheduledAt) === post.scheduledAt} className={error ? 'self-start mt-5.5' : undefined}>
         {draft ? 'Schedule post' : 'Move post'}
       </Button>
     </form>

@@ -34,7 +34,7 @@ export function ScheduleDialog({
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const at = fromLocalInput(value)
+    const at = fromLocalInput(value, startAt)
     if (Number.isNaN(at)) return setError('Pick a date and a time.')
     if (at <= Date.now()) return setError('That time has passed. Pick a later one.')
     setBusy(true)

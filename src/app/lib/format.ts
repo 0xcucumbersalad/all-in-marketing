@@ -21,7 +21,12 @@ export const formatDayTime = (at: number | Date) => `${formatDay(at)} at ${forma
 
 /** Value for <input type="datetime-local">, in local time. */
 export const toLocalInput = (at: number | Date) => format(at, "yyyy-MM-dd'T'HH:mm")
-export const fromLocalInput = (value: string) => new Date(value).getTime()
+/**
+ * `before` is the time the field started from, given back when nobody changed
+ * it: in the hour that repeats when clocks go back, the text alone fits two.
+ */
+export const fromLocalInput = (value: string, before?: number | null) =>
+  before != null && toLocalInput(before) === value ? before : new Date(value).getTime()
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`
