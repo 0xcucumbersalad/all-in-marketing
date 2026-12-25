@@ -32,6 +32,7 @@ interface State {
 
 export const bluesky: PlatformAdapter<BlueskyCredentials> = {
   platform: 'bluesky',
+  mayHaveSent: (state) => Boolean(state.rkey),
   // Access tokens last two hours. Half an hour leaves room for a long video.
   refreshWithinMs: 30 * 60_000,
 

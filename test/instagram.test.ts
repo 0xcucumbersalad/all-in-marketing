@@ -189,7 +189,7 @@ describe('never posting twice', () => {
     const seen: unknown[] = []
     const { job, last } = fakeJob({ fetch: account((call) => void (call.path === 'acct/media_publish' && seen.push(last()))).fetch, media })
     await instagram.publish(job)
-    expect(seen).toEqual([expect.objectContaining({ calledAt: NOW, calls: 1 })])
+    expect(seen).toEqual([expect.objectContaining({ calledAt: NOW })])
   })
 
   it('finds the post when the dropped call did publish', async () => {
@@ -209,21 +209,14 @@ describe('never posting twice', () => {
     expect(publishCalls(graph)).toBe(1)
   })
 
-  it('sends the same container again only after Instagram has repeatedly said it is unpublished', async () => {
+  it('never sends again by itself, even when the container keeps saying it is unpublished', async () => {
     const { graph, recover } = dropping()
-    let state = await dropped(graph)
+    let state: Record<string, unknown> = await dropped(graph)
     recover()
-    let checks = 0
-    for (;;) {
-      const result = await instagram.publish(fakeJob({ fetch: graph.fetch, media, state }).job)
-      if (result.kind === 'published') break
-      state = pending(result).state
-      expect(publishCalls(graph)).toBe(1)
-      checks++
-    }
-    expect(checks).toBe(2)
-    expect(publishCalls(graph)).toBe(2)
-    expect(graph.sent().filter((call) => call === 'POST acct/media')).toHaveLength(1)
+    const check = async () => void (state = pending(await instagram.publish(fakeJob({ fetch: graph.fetch, media, state }).job)).state)
+    for (let i = 0; i < 4; i++) await check()
+    expect(await failure(check())).toMatchObject({ code: 'connection_lost', delivered: 'maybe' })
+    expect(publishCalls(graph)).toBe(1)
   })
 
   it('asks a person when Instagram never gives a clear answer', async () => {

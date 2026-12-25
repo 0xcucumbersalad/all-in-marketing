@@ -34,6 +34,7 @@ const MAX_ALT_CHARS = 1000
 
 export const threads: PlatformAdapter<ThreadsCredentials> = {
   platform: 'threads',
+  mayHaveSent: (state) => Boolean(state.sent),
 
   async publish(job) {
     const state = stateSchema.parse(job.state ?? {})
@@ -200,6 +201,10 @@ async function send(job: Job, state: State, container: string): Promise<PublishR
     return finish(job, await requestPublish(job, container))
   } catch (error) {
     if (!(error instanceof PlatformError)) throw error
+    if (error.delivered === 'no' && state.sent) {
+      // This answers the second call. The first is still unanswered, and may have gone through.
+      throw new PlatformError(error.code, `${error.message} An earlier try may have gone through, so check the account.`, { delivered: 'maybe' })
+    }
     if (error.delivered === 'no') {
       // A clear refusal: nothing went out, so an automatic retry starts from the finished container.
       await job.saveState({ ...state, container, sent: false })

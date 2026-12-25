@@ -5,6 +5,7 @@ import {
   accessExpiresAt,
   type BlueskyCredentials,
   DEFAULT_SERVICE,
+  pdsFrom,
   publicHttpsUrl,
   readClaims,
   type Session,
@@ -14,7 +15,7 @@ import {
   XrpcError,
 } from '../platforms/bluesky-api'
 import { isHandle } from '../platforms/bluesky-text'
-import { PlatformError } from '../platforms/errors'
+import { callPlatform, PlatformError } from '../platforms/errors'
 import type { ConnectedAccount, Fetcher } from '../platforms/types'
 
 const HOW_TO = 'Create an app password in Bluesky under Settings, Privacy and security, App passwords, and use that here.'
@@ -38,6 +39,10 @@ export async function connectBluesky(input: ConnectBlueskyInput, fetcher: Fetche
   }
 
   const credentials = toCredentials(session, service)
+  if (service !== DEFAULT_SERVICE) {
+    await assertHosts(fetcher, service, session)
+    credentials.pds = service
+  }
   const profile = await readProfile(fetcher, credentials)
   return {
     kind: 'channel',
@@ -123,6 +128,31 @@ async function handleExists(fetcher: Fetcher, service: string, handle: string): 
     return true
   } catch (error) {
     return !(error instanceof XrpcError && error.status === 400)
+  }
+}
+
+/**
+ * Any server can say it holds any account. Believing one would let it replace
+ * the sign-in of an account that is already connected and collect its posts,
+ * so the account's own public record has to name this server.
+ */
+async function assertHosts(fetcher: Fetcher, service: string, { did, handle }: Session): Promise<void> {
+  const home = await readHome(fetcher, did)
+  if (home === service) return
+  if (home === null) throw new HttpError(502, 'unavailable', `We could not check which server @${handle} belongs to, so it was not connected. Try again in a minute.`)
+  throw new HttpError(422, 'wrong_server', `@${handle} belongs to ${hostName(home)}, not to ${hostName(service)}, so it was not connected. If ${hostName(home)} is right, enter that server.`)
+}
+
+/** https://atproto.com/specs/did */
+async function readHome(fetcher: Fetcher, did: string): Promise<string | null> {
+  const record = did.startsWith('did:plc:') ? `https://plc.directory/${encodeURIComponent(did)}` : `https://${did.replace(/^did:web:/, '')}/.well-known/did.json`
+  const url = publicHttpsUrl(record)
+  if (!url) return null
+  try {
+    const response = await callPlatform(fetcher, url, { headers: { Accept: 'application/json' } }, { platform: 'Bluesky', timeoutMs: 10_000 })
+    return response.ok ? pdsFrom(await response.json()) : null
+  } catch {
+    return null
   }
 }
 

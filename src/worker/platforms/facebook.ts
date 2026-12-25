@@ -29,6 +29,7 @@ const MAX_VIDEO_POLLS = 40
 
 export const facebook: PlatformAdapter<PageCredentials> = {
   platform: 'facebook',
+  mayHaveSent: (state) => Boolean(state.sending || state.postId || state.videoId),
   async publish(job) {
     const graph = graphClient({ env: job.env, fetch: job.fetch, platform: 'Facebook', token: job.credentials.pageToken })
     const state = stateSchema.safeParse(job.state ?? {}).data ?? { photos: {}, polls: 0 }
@@ -111,7 +112,11 @@ async function followVideo(job: Job, graph: GraphClient, state: State, videoId: 
     const reason = status?.processing_phase?.error?.message
     throw new PlatformError('media', `Facebook could not process the video${reason ? `: ${reason}` : '.'} Replace the file, then retry.`)
   }
-  if (['processing', 'uploading'].includes(phase) && state.polls < MAX_VIDEO_POLLS) {
+  // Only `ready` means live. No answer and words we do not know are not a yes.
+  if (phase !== 'ready') {
+    if (state.polls >= MAX_VIDEO_POLLS) {
+      throw new PlatformError('connection_lost', 'Facebook took the video but has not said that it is live. It may still appear, so check the Page.', { delivered: 'maybe' })
+    }
     return {
       kind: 'pending',
       state: { ...state, sending: undefined, videoId, polls: state.polls + 1 },

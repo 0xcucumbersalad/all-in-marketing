@@ -54,7 +54,7 @@ const tokenErrorSchema = z.object({ error: z.string().optional(), error_descript
 
 /** Asks the token endpoint. `refused` is what to say when X turns down the code or refresh token itself. */
 export async function requestTokens(env: Env, fetcher: Fetcher, params: Record<string, string>, refused: string) {
-  const { status, ok, answer } = await send(fetcher, `${API}/2/oauth2/token`, {
+  const { status, ok, answer, retryAfterSeconds } = await send(fetcher, `${API}/2/oauth2/token`, {
     method: 'POST',
     headers: {
       authorization: `Basic ${Buffer.from(`${env.X_CLIENT_ID}:${env.X_CLIENT_SECRET}`).toString('base64')}`,
@@ -74,6 +74,9 @@ export async function requestTokens(env: Env, fetcher: Fetcher, params: Record<s
   if (status === 401 || error === 'invalid_client' || error === 'unauthorized_client') {
     throw new PlatformError('internal', "X did not accept this app's own keys. Check X_CLIENT_ID and X_CLIENT_SECRET against console.x.com, then try again.")
   }
+  if (status === 429) throw new PlatformError('rate_limited', 'X is limiting how often sign-ins can be renewed.', { retryable: true, retryAfterSeconds })
+  // 400 is how OAuth turns down the code or token itself. Anything else says nothing about it.
+  if (status !== 400) throw new PlatformError('unavailable', `X could not handle the sign-in (${status}).`, { retryable: true })
   throw new PlatformError('auth', refused)
 }
 

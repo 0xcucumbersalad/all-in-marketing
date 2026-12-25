@@ -34,7 +34,9 @@ app.use('/api/*', async (c, next) => {
   c.header('Cache-Control', 'no-store')
 })
 
-app.on(['GET', 'POST'], '/api/auth/*', (c) => getAuth(c.env, c.get('db'), c.req.url).handler(c.req.raw))
+// Only what the app uses. Better Auth writes a rate limit row for every address
+// it is asked for, so handing it all of them lets a stranger fill the database.
+app.on('POST', ['/api/auth/sign-in/email', '/api/auth/sign-out'], (c) => getAuth(c.env, c.get('db'), c.req.url).handler(c.req.raw))
 app.route('/api', setupRoutes)
 
 // Everything below needs a signed-in owner.

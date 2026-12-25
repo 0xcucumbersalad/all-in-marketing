@@ -122,7 +122,8 @@ export type Session = z.output<typeof sessionSchema>
 
 const didDocSchema = z.object({ service: z.array(z.object({ id: z.string(), serviceEndpoint: z.unknown() })) })
 
-function pdsFrom(didDoc: unknown): string | null {
+/** The server an account's public record names. */
+export function pdsFrom(didDoc: unknown): string | null {
   const services = didDocSchema.safeParse(didDoc).data?.service ?? []
   const endpoint = services.find((service) => service.id.endsWith('#atproto_pds'))?.serviceEndpoint
   return typeof endpoint === 'string' ? (publicHttpsUrl(endpoint)?.origin ?? null) : null

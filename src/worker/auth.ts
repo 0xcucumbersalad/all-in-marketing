@@ -18,7 +18,7 @@ export function getAuth(env: Env, db: Db, requestUrl: string, options: { allowSi
       disableSignUp: !options.allowSignUp,
       minPasswordLength: 10,
     },
-    session: { cookieCache: { enabled: true, maxAge: 300 } },
+    // No cookie cache: signing out has to end a copied session at once, and one read per request is cheap.
     rateLimit: {
       enabled: true,
       // The default in-memory store is per isolate, which stops nobody.

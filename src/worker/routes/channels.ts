@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, ne, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { type PlatformId, PLATFORMS } from '../../shared/platforms'
 import { toHttpError } from '../connect'
@@ -117,10 +117,12 @@ channelRoutes.delete('/channels/:id', async (c) => {
   const channel = await requireChannel(db, c.req.param('id'))
   const who = `${channel.displayName} on ${PLATFORMS[channel.platform].name}`
 
+  // One that lost its connection is looked up on its next run. Forgetting it now could mean posting it twice later.
+  const inDoubt = and(eq(postTargets.status, 'queued'), eq(postTargets.errorCode, 'connection_lost'))
   const [sending] = await db
     .select({ n: count() })
     .from(postTargets)
-    .where(and(eq(postTargets.channelId, channel.id), inArray(postTargets.status, ['publishing', 'waiting'])))
+    .where(and(eq(postTargets.channelId, channel.id), or(inArray(postTargets.status, ['publishing', 'waiting']), inDoubt)))
   if (sending!.n > 0) {
     throw new HttpError(409, 'publishing', `A post is going out to ${who} right now. Disconnect it once that has finished.`)
   }

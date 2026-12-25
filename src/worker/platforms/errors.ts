@@ -83,7 +83,8 @@ export async function callPlatform(
       retryAfterSeconds: retryAfter(response.headers),
     })
   }
-  if (response.status >= 500) {
+  // 408 too: it says the answer took too long, not that nothing happened.
+  if (response.status >= 500 || response.status === 408) {
     throw publishes
       ? new PlatformError('connection_lost', `${platform} answered with an error (${response.status}) while the post was being sent. It may be live.`, { delivered: 'maybe' })
       : new PlatformError('unavailable', `${platform} is having trouble (${response.status}).`, { retryable: true })

@@ -56,6 +56,8 @@ export interface PlatformAdapter<Credentials = unknown> {
   platform: PlatformId
   /** Throws PlatformError when it cannot publish. */
   publish(job: PublishJob<Credentials>): Promise<PublishResult>
+  /** Whether a job that died with this `state` may have made the post public. Without it, any saved state means yes. */
+  mayHaveSent?(state: Record<string, unknown>): boolean
   /** Refresh when the token has less than this left. Omit when tokens do not expire. */
   refreshWithinMs?: number
   refresh?(input: { env: Env; fetch: Fetcher; credentials: Credentials }): Promise<{

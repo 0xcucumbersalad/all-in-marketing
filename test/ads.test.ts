@@ -65,6 +65,41 @@ describe('disconnecting an ad account', () => {
   })
 })
 
+describe('an ad that could run without us knowing', () => {
+  const find = (kind: string) => [...rig.meta.objects.values()].find((object) => object.kind === kind)!
+  /** The answer about the ad set is lost, and Meta stays out of reach after it. */
+  const startIntoOutage = (id: string) => {
+    let outage = false
+    rig.meta.intercept = (call) => {
+      if (outage) return 'timeout'
+      if (rig.meta.objects.get(call.path)?.kind !== 'adsets' || call.params.status !== 'ACTIVE') return undefined
+      rig.meta.respond(call)
+      outage = true
+      return 'timeout'
+    }
+    return rig.request('POST', `/ads/${id}/activate`, { confirmedTotal: TOTAL })
+  }
+
+  it('is not shown as paused when its campaign was already switched on in Ads Manager', async () => {
+    const ad = await pausedAd()
+    find('campaigns').status = 'ACTIVE'
+    expect((await startIntoOutage(ad.id)).error).toMatchObject({ code: 'not_paused' })
+    expect(rig.meta.running()).toBe(1)
+    expect(rig.row()).toMatchObject({ status: 'active' })
+  })
+
+  it('keeps its ad account connected while Meta could still approve it', async () => {
+    const ad = await runningAd()
+    find('ads').effective_status = 'DISAPPROVED'
+    rig.advance(6 * 60_000)
+    await rig.request('GET', '/ads')
+    expect(rig.row()!.status).toBe('failed')
+    expect((await rig.request('DELETE', '/ads/accounts/usd')).error).toMatchObject({ code: 'ads_running' })
+    expect((await rig.request('DELETE', `/ads/${ad.id}`)).status).toBe(204)
+    expect((await rig.request('DELETE', '/ads/accounts/usd')).status).toBe(204)
+  })
+})
+
 describe('creating', () => {
   it('makes a campaign, ad set, creative and ad, all paused', async () => {
     const ad = await pausedAd()

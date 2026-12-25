@@ -2,10 +2,11 @@ import { and, asc, eq, inArray, isNotNull, lte, or, sql } from 'drizzle-orm'
 import { PLATFORM_IDS } from '../../shared/platforms'
 import { type Db, inList, schema } from '../db'
 import { describe, log } from '../lib/http'
+import type { PlatformAdapter } from '../platforms/types'
 import { retryOrGiveUp } from './backoff'
 import { type Outcome, settle, takeOverStuck, type TargetRow, toClaim } from './claim'
 import { freshCredentials } from './credentials'
-import type { PublishDeps } from './deps'
+import { mayHaveSent, type PublishDeps } from './deps'
 import { QUEUE_BATCH, sendAt, sendNow } from './dispatch'
 
 const { channels, connectSessions, postTargets } = schema
@@ -35,18 +36,23 @@ export async function resendLost(env: Env, db: Db, now: number): Promise<number>
 }
 
 /** Settles targets whose job died: sends them again when nothing went out, otherwise asks a person to look. */
-export async function recoverStuck(env: Env, db: Db, now: number): Promise<number> {
+export async function recoverStuck(env: Env, db: Db, now: number, deps: PublishDeps): Promise<number> {
   const stuck = await takeOverStuck(db, now - STUCK_AFTER_MS, now, STUCK_PER_RUN)
+  const owners = await db
+    .select({ id: channels.id, platform: channels.platform, isDemo: channels.isDemo })
+    .from(channels)
+    .where(inList(channels.id, [...new Set(stuck.map((target) => target.channelId))]))
   for (const target of stuck) {
-    const outcome = afterCrash(target)
+    const owner = owners.find((channel) => channel.id === target.channelId)
+    const outcome = afterCrash(target, owner && deps.adapterFor(owner))
     const held = await settle(db, toClaim(target), outcome, now)
     if (held && outcome.status === 'queued') await sendAt(env, target.id, outcome.runAt)
   }
   return stuck.length
 }
 
-function afterCrash(target: TargetRow): Outcome {
-  if (target.state !== null) {
+function afterCrash(target: TargetRow, adapter: PlatformAdapter | undefined): Outcome {
+  if (mayHaveSent(adapter, target.state)) {
     return { status: 'unknown', code: 'connection_lost', message: 'The job stopped while the post was being sent. It may be live, so check the account.' }
   }
   return retryOrGiveUp(target, { code: 'internal', reason: 'The job stopped before the post was sent.' })

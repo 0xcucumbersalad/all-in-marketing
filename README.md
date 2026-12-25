@@ -41,7 +41,8 @@ Set `PUBLIC_URL` in `wrangler.jsonc` to the address the Worker will have. Then s
 ```bash
 openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET
 openssl rand -base64 32 | bunx wrangler secret put ENCRYPTION_KEY
-bunx wrangler secret put SETUP_CODE                 # anything long; you type it once
+openssl rand -base64 24                             # copy this for the next line, and keep it until you have signed in
+bunx wrangler secret put SETUP_CODE
 ```
 
 Keep a copy of `ENCRYPTION_KEY`. Platform sign-ins are encrypted with it, and losing it means reconnecting every account. Then:

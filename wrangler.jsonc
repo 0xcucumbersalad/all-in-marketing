@@ -4,7 +4,9 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-24",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // Traces stay off: they keep the full address of every outgoing request, and
+  // Threads only takes its token and app secret in the address.
+  "observability": { "enabled": true, "traces": { "enabled": false } },
 
   // The SPA is served straight from static assets, which are free and
   // unmetered. Only API calls and public media reach the Worker.

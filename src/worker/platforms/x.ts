@@ -49,6 +49,7 @@ type Pending = Extract<PublishResult, { kind: 'pending' }>
 
 export const x: PlatformAdapter<XCredentials> = {
   platform: 'x',
+  mayHaveSent: (state) => Boolean(state.creating),
 
   async publish(job) {
     const state = stateSchema.parse(job.state ?? {})

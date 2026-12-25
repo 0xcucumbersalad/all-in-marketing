@@ -113,12 +113,14 @@ async function refreshLocked<C>(env: Env, db: Db, locked: ChannelRow, adapter: R
 
 /** The refresh failed. Carries on with the current token when it still works, otherwise throws. */
 async function withoutRefresh<C>(db: Db, locked: ChannelRow, credentials: C, error: unknown): Promise<SignIn<C>> {
-  if (error instanceof PlatformError && (error.code === 'auth' || error.code === 'rejected')) {
+  const worksForNow = locked.tokenExpiresAt !== null && locked.tokenExpiresAt - Date.now() > 60_000
+  // `rejected` is a refusal we do not recognise. It only counts against the sign-in once there is no working token left.
+  if (error instanceof PlatformError && (error.code === 'auth' || (error.code === 'rejected' && !worksForNow))) {
     if (await flagForReconnect(db, locked.id, locked.credentials, error.message)) throw new PlatformError('auth', error.message)
     throw new PlatformError('unavailable', `The sign-in for ${locked.displayName} changed while it was being renewed.`, { retryable: true })
   }
   log('warn', 'token_refresh_failed', { channelId: locked.id, platform: locked.platform, error: describe(error) })
-  if (locked.tokenExpiresAt !== null && locked.tokenExpiresAt - Date.now() > 60_000) return { credentials, stored: locked.credentials }
+  if (worksForNow) return { credentials, stored: locked.credentials }
   throw error instanceof PlatformError ? error : new PlatformError('internal', `The sign-in for ${locked.displayName} could not be renewed.`, { retryable: true })
 }
 

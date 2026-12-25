@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, ne, notExists, or } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNotNull, ne, notExists, or } from 'drizzle-orm'
 import type { Ad, AdAccount, BoostablePost } from '../../shared/contract'
 import { type Db, inList, schema } from '../db'
 import { HttpError, notFound } from '../lib/http'
@@ -84,7 +84,9 @@ export const listAccounts = (db: Db): Promise<AdAccount[]> =>
 
 /** Deletes the saved sign-in. Refused while an ad could be spending, because we could no longer pause it. */
 export async function disconnectAccount(db: Db, id: string): Promise<void> {
-  const spending = db.select({ id: ads.id }).from(ads).where(and(eq(ads.adAccountId, adAccounts.id), inArray(ads.status, ['creating', 'active'])))
+  // One that Meta turned down counts while its dates last, because Meta can still approve it and it would start.
+  const couldSpend = or(inArray(ads.status, ['creating', 'active']), and(eq(ads.status, 'failed'), isNotNull(ads.externalAdId), gt(ads.endAt, Date.now())))
+  const spending = db.select({ id: ads.id }).from(ads).where(and(eq(ads.adAccountId, adAccounts.id), couldSpend))
   const cleared = await db
     .update(adAccounts)
     .set({ credentials: null, tokenExpiresAt: null })
@@ -93,7 +95,7 @@ export async function disconnectAccount(db: Db, id: string): Promise<void> {
   if (cleared.length > 0) return
   const account = await findAccount(db, id)
   if (!account || account.isDemo) throw notFound('That ad account')
-  throw new HttpError(409, 'ads_running', `${account.name} has an ad running. Pause it under Ads first, because it could not be paused from here afterwards.`)
+  throw new HttpError(409, 'ads_running', `${account.name} has an ad that is running, or that Meta could still start. Pause or delete it under Ads first, because it could not be stopped from here afterwards.`)
 }
 
 export async function listBoostable(db: Db): Promise<BoostablePost[]> {

@@ -8,7 +8,8 @@ import type { PlatformAdapter } from './types'
  * instead of on the internet. Two words in the text rehearse what goes wrong:
  * `#fail` is refused, and `#timeout` loses the connection mid-send.
  */
-export const demo: Pick<PlatformAdapter, 'publish'> = {
+export const demo: Pick<PlatformAdapter, 'publish' | 'mayHaveSent'> = {
+  mayHaveSent: (state) => state.step === 'sending',
   async publish({ env, channel, text, media, state, saveState }) {
     const hasVideo = media.some((item) => item.kind === 'video')
     if (hasVideo && !state) {

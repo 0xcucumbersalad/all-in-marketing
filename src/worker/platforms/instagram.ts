@@ -32,7 +32,6 @@ const stateSchema = z.object({
   polls: z.number(),
   /** When media_publish was last called, until Instagram gives a clear answer. */
   calledAt: z.number().optional(),
-  calls: z.number(),
   /** How often we have looked for that answer. */
   checks: z.number(),
   mediaId: z.string().optional(),
@@ -44,22 +43,18 @@ const MAX_ALT_CHARS = 1_000
 const CONTAINER_LIFETIME_MS = 23 * 3_600_000
 /** About half an hour. */
 const MAX_POLLS = 30
-const MAX_CALLS = 2
-/** Looks at the container after a dropped call, 30 seconds apart. Instagram may still be publishing at the first few. */
-const CHECKS_BEFORE_RESEND = 3
+/** Looks at the container after a dropped call, 30 seconds apart. */
 const MAX_CHECKS = 5
 const CLOCK_SLACK_MS = 60_000
 
 export const instagram: PlatformAdapter<PageCredentials> = {
   platform: 'instagram',
+  mayHaveSent: (state) => Boolean(state.calledAt || state.mediaId),
   async publish(job) {
     const run = new Run(job)
     const saved = stateSchema.safeParse(job.state).data
     if (saved?.mediaId) return run.published(saved.mediaId)
-    if (saved?.calledAt) {
-      const outcome = await run.settle(saved, saved.calledAt)
-      if (outcome !== 'not_published') return outcome
-    }
+    if (saved?.calledAt) return run.settle(saved, saved.calledAt)
     const isUsable = saved?.fingerprint === run.fingerprint && Date.now() - saved.startedAt < CONTAINER_LIFETIME_MS
     return run.advance(isUsable ? saved : run.freshState())
   },
@@ -79,7 +74,7 @@ class Run {
   }
 
   freshState(): State {
-    return { fingerprint: this.fingerprint, startedAt: Date.now(), items: [], polls: 0, calls: 0, checks: 0 }
+    return { fingerprint: this.fingerprint, startedAt: Date.now(), items: [], polls: 0, checks: 0 }
   }
 
   /** Takes the post as far as it can go now: to published, or to the next wait. */
@@ -185,7 +180,7 @@ class Run {
   // ----------------------------------------------------------------- publish
 
   private async send(state: State): Promise<PublishResult> {
-    const sent: State = { ...state, calledAt: Date.now(), calls: state.calls + 1, checks: 0 }
+    const sent: State = { ...state, calledAt: Date.now(), checks: 0 }
     await this.job.saveState(sent)
 
     let answer: { id?: string; config_issue?: string }
@@ -207,11 +202,13 @@ class Run {
 
   /**
    * media_publish was called and its answer is missing. The container knows
-   * whether it was published, so nothing is sent again until it says no.
+   * whether it was published. While it says nothing certain, it is not sent
+   * again: Meta does not document what a second call does, or how long the
+   * first may take to show.
    */
-  async settle(state: State, calledAt: number): Promise<PublishResult | 'not_published'> {
+  async settle(state: State, calledAt: number): Promise<PublishResult> {
     const container = containerOf(state)
-    if (!container) return 'not_published'
+    if (!container) return this.askAgain(state)
     let answer: ContainerStatus
     try {
       answer = await this.readStatus(container.id)
@@ -225,8 +222,6 @@ class Run {
         return this.startOver()
       case 'ERROR':
         throw await this.containerFailed(answer.status, undefined)
-      case 'FINISHED':
-        if (state.checks >= CHECKS_BEFORE_RESEND && state.calls < MAX_CALLS) return 'not_published'
     }
     return this.askAgain(state)
   }

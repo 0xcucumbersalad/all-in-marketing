@@ -211,7 +211,8 @@ const MAY_BE_RUNNING = 'This ad may still be running. Press Pause again, or paus
 /** Puts everything back to paused. Throws its own error when Meta will not confirm that. */
 async function rollBack(db: Db, client: AdsClient, ad: AdRow, claim: number, cause: unknown, campaignTouched: boolean): Promise<void> {
   const problem = await pauseLevels(client, ad)
-  const stopped = problem === null || !campaignTouched
+  // We did not start the campaign, but it may have been running already, started in Ads Manager.
+  const stopped = problem === null || (!campaignTouched && (await isStopped(client, ad.externalAdId)))
   const reason = cause instanceof HttpError ? cause.message : 'Something broke on our side while this ad was being started.'
   if (stopped) {
     // If the row says `active` with another mark, someone has started it again since. Leave that be.
@@ -222,6 +223,10 @@ async function rollBack(db: Db, client: AdsClient, ad: AdRow, claim: number, cau
   await mark(db, ad.id, { status: 'active', errorMessage: warning })
   throw new HttpError(502, 'not_paused', warning)
 }
+
+/** False unless Meta says so. */
+const isStopped = (client: AdsClient, externalAdId: string | null): Promise<boolean> =>
+  externalAdId === null ? Promise.resolve(false) : client.delivery(externalAdId).then(({ state }) => state !== 'active', () => false)
 
 /**
  * The campaign first, because that alone stops all spending. Then the ad set

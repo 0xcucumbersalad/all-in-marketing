@@ -2,11 +2,11 @@ import { PLATFORMS } from '../../shared/platforms'
 import { type Db, getDb } from '../db'
 import { describe, log } from '../lib/http'
 import { PlatformError } from '../platforms/errors'
-import type { PublishResult } from '../platforms/types'
+import type { PlatformAdapter, PublishResult } from '../platforms/types'
 import { inWords, isInDoubt, MAX_POLLS, MAX_WAIT_MS, pollDelay, retryOrGiveUp } from './backoff'
 import { claimTarget, type Outcome, saveProgress, settle, type TargetRow, toClaim } from './claim'
 import { flagForReconnect, signIn } from './credentials'
-import { liveDeps, type PublishDeps } from './deps'
+import { liveDeps, mayHaveSent, type PublishDeps } from './deps'
 import { type PublishMessage, sendAt } from './dispatch'
 import { loadJob, StorageError, toPublishMedia } from './job'
 
@@ -47,13 +47,14 @@ async function publishTarget(env: Env, db: Db, targetId: string, deps: PublishDe
 
 /** Runs the adapter once. Never throws: whatever goes wrong becomes an outcome. */
 async function attempt(env: Env, db: Db, target: TargetRow, deps: PublishDeps): Promise<Outcome> {
-  const progress: Progress = { inherited: target.state !== null, saved: false }
+  const progress: Progress = { state: target.state, saved: false }
   try {
     const { channel, text, files, waitingSince } = await loadJob(db, target)
     if (channel.status !== 'active') {
       throw new PlatformError('auth', `${channel.displayName} ${channel.status === 'disconnected' ? 'is no longer connected' : 'needs reconnecting'}. Reconnect it under Accounts.`)
     }
     const adapter = deps.adapterFor(channel)
+    progress.adapter = adapter
     const { credentials, stored } = await signIn<unknown>(env, db, channel, adapter, deps.fetch).catch((error) => {
       if (error instanceof PlatformError) throw error
       log('error', 'sign_in_failed', { channelId: channel.id, error: describe(error) })
@@ -77,6 +78,7 @@ async function attempt(env: Env, db: Db, target: TargetRow, deps: PublishDeps): 
             throw new StorageError('The post could not be saved before sending.')
           })
           progress.saved = true
+          progress.state = state
         },
       })
     } catch (error) {
@@ -84,7 +86,7 @@ async function attempt(env: Env, db: Db, target: TargetRow, deps: PublishDeps): 
     }
 
     if (result.kind === 'pending') return whenPending(result, target, waitingSince ?? Date.now(), PLATFORMS[channel.platform].name)
-    if (!progress.inherited && !progress.saved && !channel.isDemo) {
+    if (progress.state === null && !channel.isDemo) {
       // Harmless now, but had this job died after sending, it would have been sent again.
       log('error', 'adapter_skipped_save_state', { platform: channel.platform, targetId: target.id })
     }
@@ -130,19 +132,20 @@ function whenPending(result: Extract<PublishResult, { kind: 'pending' }>, target
   }
 }
 
-/** Whether there is saved state, from an earlier run or from this one. */
 interface Progress {
-  inherited: boolean
+  /** The last saved state, from an earlier run or from this one. */
+  state: Record<string, unknown> | null
+  /** Whether this run saved any. */
   saved: boolean
+  adapter?: PlatformAdapter
 }
 
 function whenFailed(error: unknown, target: TargetRow, progress: Progress): Outcome {
-  const hasState = progress.inherited || progress.saved
   if (error instanceof PlatformError) {
     const { code, message: reason, retryAfterSeconds } = error
     const maybeSent = error.delivered === 'maybe'
     // Both at once means the adapter can look up this send on its next run, from what it saved.
-    if (error.retryable && (!maybeSent || hasState)) return retryOrGiveUp(target, { code, reason, retryAfterSeconds, maybeSent })
+    if (error.retryable && (!maybeSent || progress.state !== null)) return retryOrGiveUp(target, { code, reason, retryAfterSeconds, maybeSent })
     if (maybeSent) return { status: 'unknown', code, message: reason }
     if (isInDoubt(target)) return { status: 'unknown', code, message: `${reason} An earlier try may have gone through, so check the account.` }
     return { status: 'failed', code, message: reason }
@@ -150,8 +153,8 @@ function whenFailed(error: unknown, target: TargetRow, progress: Progress): Outc
   // Our storage failing is not a crash: we know this run had not started to send unless it saved something.
   if (error instanceof StorageError && !progress.saved) return retryOrGiveUp(target, { code: 'internal', reason: error.message })
 
-  log('error', 'publish_crashed', { targetId: target.id, ...progress, error: describe(error) })
-  if (hasState) {
+  log('error', 'publish_crashed', { targetId: target.id, saved: progress.saved, error: describe(error) })
+  if (isInDoubt(target) || mayHaveSent(progress.adapter, progress.state)) {
     return { status: 'unknown', code: 'internal', message: 'Something broke on our side while the post was being sent. It may be live, so check the account.' }
   }
   return { status: 'failed', code: 'internal', message: 'Something broke on our side before the post was sent. Nothing was posted. Retry it.' }

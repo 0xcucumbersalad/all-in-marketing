@@ -64,10 +64,26 @@ describe('connectBluesky', () => {
     expect(net.calls).toHaveLength(0)
   })
 
-  it('signs in at a self-hosted server', async () => {
-    const net = fakeNetwork({ [SIGN_IN]: () => [200, session()], [PROFILE]: profile })
-    await connectBluesky({ ...input, service: 'https://pds.example.com/ignored' }, net.fetch)
-    expect(net.calls[0]!.url.origin).toBe('https://pds.example.com')
+  describe('on a server of its own', () => {
+    const RECORD = `https://plc.directory/${encodeURIComponent(DID)}`
+    const record = (serviceEndpoint: string) => () => [200, { id: DID, service: [{ id: '#atproto_pds', serviceEndpoint }] }] as [number, unknown]
+    const own = { ...input, service: 'https://pds.example.com/ignored' }
+
+    it('signs in there when the public record of the account names it', async () => {
+      const net = fakeNetwork({ [SIGN_IN]: () => [200, session()], [PROFILE]: profile, [RECORD]: record('https://pds.example.com') })
+      expect(await connectBluesky(own, net.fetch)).toMatchObject({ credentials: { service: 'https://pds.example.com', pds: 'https://pds.example.com' } })
+      expect(net.calls[0]!.url.origin).toBe('https://pds.example.com')
+    })
+
+    it('refuses a server that claims an account it does not hold', async () => {
+      const net = fakeNetwork({ [SIGN_IN]: () => [200, session()], [PROFILE]: profile, [RECORD]: record(PDS) })
+      expect(await failure(connectBluesky(own, net.fetch))).toMatchObject({ status: 422, code: 'wrong_server' })
+    })
+
+    it('does not take its word for it when the record cannot be read', async () => {
+      const net = fakeNetwork({ [SIGN_IN]: () => [200, session()], [PROFILE]: profile, [RECORD]: () => [503, {}] })
+      expect(await failure(connectBluesky(own, net.fetch))).toMatchObject({ status: 502 })
+    })
   })
 
   it('tells a wrong password from a handle that does not exist', async () => {
