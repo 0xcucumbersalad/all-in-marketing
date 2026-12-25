@@ -28,7 +28,10 @@ export interface PublishJob<Credentials = unknown> {
   text: string
   media: PublishMedia[]
   options: TargetOptions
-  /** What this adapter returned as `state` last time, or null on the first run of an attempt. */
+  /**
+   * What this adapter last saved or returned as `state`. Null until the target
+   * first saves state, then kept across polls and automatic retries.
+   */
   state: Record<string, unknown> | null
   /**
    * Persists progress before the step that makes the post public, so that if
