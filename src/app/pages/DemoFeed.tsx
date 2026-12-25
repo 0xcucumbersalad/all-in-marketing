@@ -117,9 +117,9 @@ function FeedMedia({ urls }: { urls: string[] }) {
       {urls.map((url, index) => {
         const name = urls.length > 1 ? ` ${index + 1} of ${urls.length}` : ''
         return /\.(mp4|mov)$/i.test(url) ? (
-          <video key={url} src={url} controls preload="metadata" playsInline aria-label={`Video${name}`} className={clsx('bg-ink object-contain', urls.length > 1 ? 'aspect-square size-full' : 'h-72 w-full')} />
+          <video key={url} src={url} controls preload="metadata" playsInline aria-label={`Video${name}`} className={clsx('bg-ink object-contain', urls.length > 1 ? 'aspect-square size-full' : 'h-54 w-full sm:h-72')} />
         ) : (
-          <img key={url} src={url} alt={`Image${name}`} loading="lazy" className={urls.length > 1 ? 'aspect-square size-full object-cover' : 'h-72 w-full object-contain object-left'} />
+          <img key={url} src={url} alt={`Image${name}`} loading="lazy" className={urls.length > 1 ? 'aspect-square size-full object-cover' : 'h-54 w-full object-contain object-left-top sm:h-72'} />
         )
       })}
     </div>
