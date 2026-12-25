@@ -8,6 +8,23 @@ const scrim = 'fade-in fixed inset-0 z-40 bg-ink/45'
 const box =
   'fade-in fixed z-50 flex max-h-[92dvh] flex-col bg-surface shadow-float focus:outline-none max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-panel sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-panel'
 
+/**
+ * Radix gives focus back to its own trigger. Ours open from code and have
+ * none, so this remembers what had focus and returns to it.
+ */
+function useReturnFocus() {
+  const opener = useRef<Element | null>(null)
+  return {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault()
+      if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus()
+    },
+  }
+}
+
 /** A sheet from the bottom on phones, a centred box elsewhere. Put actions in `footer`. */
 export function Dialog({
   open,
@@ -26,11 +43,13 @@ export function Dialog({
   size?: 'md' | 'lg'
   children?: ReactNode
 }) {
+  const returnFocus = useReturnFocus()
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={scrim} />
         <RadixDialog.Content
+          {...returnFocus}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={clsx(box, size === 'lg' ? 'sm:w-[min(56rem,94vw)]' : 'sm:w-[min(30rem,94vw)]')}
         >
@@ -69,6 +88,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<ConfirmRequest | null>(null)
   const [open, setOpen] = useState(false)
   const settle = useRef<(answer: boolean) => void>(() => {})
+  const returnFocus = useReturnFocus()
 
   const confirm = useCallback((next: ConfirmRequest) => {
     settle.current(false)
@@ -89,7 +109,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       <AlertDialog.Root open={open} onOpenChange={(next) => !next && close(false)}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className={scrim} />
-          <AlertDialog.Content className={clsx(box, 'gap-2 p-5 sm:w-[min(26rem,94vw)]')}>
+          <AlertDialog.Content {...returnFocus} className={clsx(box, 'gap-2 p-5 sm:w-[min(26rem,94vw)]')}>
             <AlertDialog.Title className="text-lg font-semibold">{request?.title}</AlertDialog.Title>
             <AlertDialog.Description asChild>
               <div className="text-muted">{request?.body}</div>

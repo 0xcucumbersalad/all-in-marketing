@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UPLOAD_PART_BYTES } from '../src/shared/contract'
 import { fitInto } from '../src/app/lib/image'
-import { sniffType } from '../src/app/lib/media-type'
+import { sniffType } from '../src/shared/media-type'
 import { type PreparedFile, sendFile, uploadFile } from '../src/app/lib/upload'
 
 interface Call {

@@ -2,7 +2,7 @@ import { MAX_UPLOAD_BYTES, type Media, type StartUploadInput, UPLOAD_PART_BYTES 
 import { api, RequestError } from './api'
 import { formatBytes } from './format'
 import { toJpeg } from './image'
-import { SNIFF_BYTES, type SniffedType, sniffType } from './media-type'
+import { SNIFF_BYTES, type SniffedType, sniffType } from '@shared/media-type'
 import { readVideo } from './video'
 
 export interface UploadOptions {

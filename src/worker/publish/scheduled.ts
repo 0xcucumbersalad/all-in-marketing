@@ -1,5 +1,6 @@
 import { getDb } from '../db'
 import { describe, log } from '../lib/http'
+import { cleanUpAbandonedUploads } from '../routes/media'
 import { liveDeps, type PublishDeps } from './deps'
 import { dispatchDue } from './dispatch'
 import { dropExpiredSignIns, recoverStuck, refreshExpiring, resendLost } from './sweep'
@@ -13,6 +14,7 @@ export async function runScheduled(env: Env, now: number, deps: PublishDeps = li
     recovered: () => recoverStuck(env, db, now),
     refreshed: () => refreshExpiring(env, db, now, deps),
     signInsDropped: () => dropExpiredSignIns(db, now),
+    uploadsDropped: () => cleanUpAbandonedUploads(env, now),
   }
 
   const report: Record<string, number | string> = {}

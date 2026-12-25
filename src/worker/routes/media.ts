@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, lt, notExists } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { completeUploadSchema, startUploadSchema, UPLOAD_MIMES, UPLOAD_PART_BYTES, updateMediaSchema } from '../../shared/contract'
-import { SNIFF_BYTES, sniffType } from '../../app/lib/media-type'
+import { SNIFF_BYTES, sniffType } from '../../shared/media-type'
 import { type Db, getDb, schema } from '../db'
 import { type AppEnv, describe, HttpError, log, notFound, readJson } from '../lib/http'
 import { newId } from '../lib/ids'
