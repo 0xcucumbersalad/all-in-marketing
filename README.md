@@ -4,11 +4,17 @@ Write a post once, adjust it per platform, schedule it, and it goes out on every
 
 "Runsheet" is a working name. It appears in `index.html`, `src/worker/auth.ts` and the app shell.
 
+## Status
+
+Early version. The tests run against stand-ins for each platform, and publishing with real accounts has not been confirmed yet. Start with a test account, and keep ad budgets small until you trust it.
+
 ## Run it locally
 
 You need [Bun](https://bun.sh) and Node 22.19 or newer (`nvm use` picks Node 24 from `.nvmrc`).
 
 ```bash
+git clone https://github.com/0xcucumbersalad/all-in-marketing.git
+cd all-in-marketing
 nvm use
 bun install
 bun run setup     # local secrets, database, sample posts
@@ -78,3 +84,7 @@ Prices were checked in December 2026: [Workers](https://developers.cloudflare.co
 4. If the connection drops at the moment of sending, nobody can know whether the post is live. The app does not send it again. It asks you to look, then you say which it was. (On Bluesky the app can look for itself, so it does.)
 
 The code is mapped in [CLAUDE.md](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE)
