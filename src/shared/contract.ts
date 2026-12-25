@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import type { PlatformId } from './platforms/types'
 
+// Zod otherwise tries `eval` for speed, which our Content-Security-Policy blocks
+// and the browser then reports as an error. Has to run before the first schema.
+z.config({ jitless: true })
+
 // The API contract. The Worker validates requests with these schemas and
 // returns these types; the app imports the same types. All times are epoch
 // milliseconds, UTC. Every error response is `{ error: { code, message } }`,

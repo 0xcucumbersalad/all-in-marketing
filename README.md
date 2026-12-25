@@ -40,12 +40,15 @@ Set `PUBLIC_URL` in `wrangler.jsonc` to the address the Worker will have. Then s
 
 ```bash
 openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET
-openssl rand -base64 32 | bunx wrangler secret put ENCRYPTION_KEY
-openssl rand -base64 24                             # copy this for the next line, and keep it until you have signed in
+
+openssl rand -base64 32                             # save this in a password manager, then paste it into the next one
+bunx wrangler secret put ENCRYPTION_KEY
+
+openssl rand -base64 24                             # same again; you need it once, to create the owner account
 bunx wrangler secret put SETUP_CODE
 ```
 
-Keep a copy of `ENCRYPTION_KEY`. Platform sign-ins are encrypted with it, and losing it means reconnecting every account. Then:
+Platform sign-ins are encrypted with `ENCRYPTION_KEY`. Without your copy, a lost key means reconnecting every account. Then:
 
 ```bash
 bun run db:migrate:remote
@@ -72,6 +75,6 @@ Prices were checked in December 2026: [Workers](https://developers.cloudflare.co
 1. Every minute a Cron Trigger claims the posts that are due and puts one job per account on a Queue.
 2. A job claims its account's copy, sends it, and records the result. One account failing does not hold up the others.
 3. If a platform is busy or down, the job retries with growing delays, up to five attempts.
-4. If the connection drops at the moment of sending, nobody can know whether the post is live. The app does not send it again. It asks you to look, then you say which it was.
+4. If the connection drops at the moment of sending, nobody can know whether the post is live. The app does not send it again. It asks you to look, then you say which it was. (On Bluesky the app can look for itself, so it does.)
 
 The code is mapped in [CLAUDE.md](CLAUDE.md).
