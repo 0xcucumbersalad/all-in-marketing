@@ -27,9 +27,4 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`
 }
 
-/** `minor` is in the currency's smallest unit, as Meta stores money. */
-export function formatMoney(minor: number, currency: string): string {
-  const formatter = new Intl.NumberFormat('en', { style: 'currency', currency })
-  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2
-  return formatter.format(minor / 10 ** digits)
-}
+export { formatMoney } from '@shared/money'

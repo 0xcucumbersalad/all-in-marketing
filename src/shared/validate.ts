@@ -19,7 +19,7 @@ export function validateTarget({ platform, text, media, options }: TargetDraft):
   const error = (message: string) => issues.push({ level: 'error', message })
 
   const over = rules.countChars(text) - rules.maxChars
-  if (over > 0) error(`${plural(over, 'character')} over ${rules.name}'s limit of ${rules.maxChars.toLocaleString('en')}.`)
+  if (over > 0) error(`${plural(over, 'character')} over the ${rules.maxChars.toLocaleString('en')} that ${rules.name} allows.`)
 
   const images = media.filter((m) => m.kind === 'image')
   const videos = media.filter((m) => m.kind === 'video')
@@ -40,7 +40,7 @@ export function validateTarget({ platform, text, media, options }: TargetDraft):
     const maxBytes = isImage ? limits.maxImageBytes : limits.maxVideoBytes
     if (!item.ready) error(`${item.filename} is still uploading.`)
     if (!mimes.includes(item.mime)) {
-      const format = item.mime.split('/')[1]?.toUpperCase() ?? item.mime
+      const format = item.mime === 'video/quicktime' ? 'MOV' : (item.mime.split('/')[1]?.toUpperCase() ?? item.mime)
       error(`${rules.name} does not accept ${format} files (${item.filename}).`)
     }
     if (item.bytes > maxBytes) {

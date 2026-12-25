@@ -69,7 +69,7 @@ describe('what stops a post', () => {
 
   it('checks each account against its own text', () => {
     const draft = pick({ ...emptyDraft(), body: 'a'.repeat(290) }, [x, bluesky], 'en')
-    expect(problems(draft, [x, bluesky])).toEqual([{ part: { channelId: 'x1' }, message: "10 characters over X's limit of 280." }])
+    expect(problems(draft, [x, bluesky])).toEqual([{ part: { channelId: 'x1' }, message: "10 characters over the 280 that X allows." }])
     expect(problems(changeTarget(draft, 'x1', { bodyOverride: 'Short' }), [x, bluesky])).toEqual([])
   })
 
@@ -97,7 +97,9 @@ describe('accounts and cost', () => {
 
   it('charges more for a link, and nothing for demo accounts', () => {
     expect(costOf('x', 'Hi')).toEqual({ usd: 0.015, link: { included: false, otherwise: 0.2 } })
-    expect(costOf('x', 'See https://a.example')).toEqual({ usd: 0.2, link: { included: true, otherwise: 0.015 } })
+    expect(costOf('x', 'See https://example.com')).toEqual({ usd: 0.2, link: { included: true, otherwise: 0.015 } })
+    // X does not link addresses with an ending that does not exist, so it charges nothing extra.
+    expect(costOf('x', 'See https://a.example')).toEqual({ usd: 0.015, link: { included: false, otherwise: 0.2 } })
     expect(costOf('bluesky', 'Hi')).toBeNull()
     const draft = pick({ ...emptyDraft(), body: 'Hi' }, [x, bluesky], 'en')
     expect(totalCost(draft, [x, bluesky])).toBe(0.015)

@@ -7,7 +7,8 @@ import { newId } from '../lib/ids'
 import { demoAdsClient } from './demo'
 import { MetaError, openGraph } from './graph'
 import { metaAdsClient } from './meta'
-import { assertCurrency, formatAmount } from './money'
+import { formatMoney } from '../../shared/money'
+import { assertCurrency } from './money'
 import { type AccountRow, type AdRow, findAccount, findAd, findPromoted, hasFacebookId, readAd, readAds } from './records'
 import type { AdsClient } from './types'
 
@@ -170,7 +171,7 @@ export async function activateAd(ctx: AdsContext, id: string, confirmedTotal: nu
   if (ad.endAt <= Date.now()) throw new HttpError(409, 'ended', 'The end time of this ad has passed. Create a new one with later dates.')
   const total = adTotal(ad)
   if (confirmedTotal !== total) {
-    throw new HttpError(409, 'total_changed', `The numbers changed: this ad can now spend up to ${formatAmount(total, account.currency)}. Check it and confirm again.`)
+    throw new HttpError(409, 'total_changed', `The numbers changed: this ad can now spend up to ${formatMoney(total, account.currency)}. Check it and confirm again.`)
   }
   const { campaignId, adSetId, externalAdId } = ad
   if (!campaignId || !adSetId || !externalAdId) throw new HttpError(409, 'not_startable', NOT_STARTABLE.failed)

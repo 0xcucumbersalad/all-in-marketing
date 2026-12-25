@@ -1,7 +1,7 @@
 import { adTotal } from '../../shared/contract'
 import { HttpError } from '../lib/http'
 import { type Graph, retryUnclear } from './graph'
-import { formatAmount } from './money'
+import { formatMoney } from '../../shared/money'
 import type { AdsClient, AdSpec, Delivery, SpendPlan } from './types'
 
 // Requests to Meta's Marketing API. Everything is created with status PAUSED.
@@ -133,7 +133,7 @@ interface AdSetNode {
 
 export function assertMinimum(dailyBudget: number, minimum: number, currency: string): void {
   if (dailyBudget >= minimum) return
-  throw new HttpError(422, 'budget_too_low', `Meta needs a budget of at least ${formatAmount(minimum, currency)} a day for this ad account. Raise the daily budget and try again.`)
+  throw new HttpError(422, 'budget_too_low', `Meta needs a budget of at least ${formatMoney(minimum, currency)} a day for this ad account. Raise the daily budget and try again.`)
 }
 
 /** `minimumCap` is the smallest campaign spending cap Meta allows in this account, about 100 US dollars. Zero when unknown. */

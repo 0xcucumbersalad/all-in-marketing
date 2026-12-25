@@ -1,4 +1,4 @@
-import { metaDigits } from './money'
+import { metaDigits } from '../../shared/money'
 import { assertMinimum } from './meta'
 import type { AdsClient } from './types'
 

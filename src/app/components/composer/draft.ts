@@ -1,6 +1,5 @@
 import type { Channel, Media, Post, PostTarget, SavePostInput, TargetOptions } from '@shared/contract'
 import { type Issue, PLATFORM_IDS, PLATFORMS, type PlatformId } from '@shared/platforms'
-import { findUrls } from '@shared/text'
 import { validateTarget } from '@shared/validate'
 
 export type DraftTarget = Pick<PostTarget, 'channelId' | 'bodyOverride' | 'options'>
@@ -174,8 +173,10 @@ export function costOf(platform: PlatformId, text: string): Cost | null {
   if (!costUsd) return null
   const plain = costUsd({ text: '' })
   const linked = costUsd({ text: 'https://example.com' })
-  const included = findUrls(text).length > 0
-  return { usd: costUsd({ text }), link: linked === plain ? null : { included, otherwise: included ? plain : linked } }
+  const usd = costUsd({ text })
+  // By the price itself, because platforms do not agree on what counts as a link.
+  const included = usd === linked
+  return { usd, link: linked === plain ? null : { included, otherwise: included ? plain : linked } }
 }
 
 /** What the real accounts on this post will be charged in total. Demo accounts are free. */

@@ -25,7 +25,10 @@ createRoot(document.getElementById('root')!).render(
         <ConfirmProvider>
           <App />
           <Toaster
-            position="bottom-left"
+            position="top-center"
+            // Clear of the bar at the top, and never over the actions at the bottom of a page.
+            offset={{ top: 64 }}
+            mobileOffset={{ top: 60 }}
             toastOptions={{
               unstyled: true,
               classNames: {

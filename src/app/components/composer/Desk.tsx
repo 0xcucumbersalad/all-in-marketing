@@ -24,7 +24,7 @@ import { conflictOf, type Session, type SessionState } from './session'
 import { TextBox } from './TextBox'
 import { startingTime, whenInSentence } from './times'
 import { useLeaveGuard } from './useLeaveGuard'
-import { canUpload, useUploads } from './useUploads'
+import { useUploads } from './useUploads'
 
 type OpenDialog = 'schedule' | 'blocked' | null
 
@@ -120,12 +120,10 @@ export function Desk({
   }
 
   const addFiles = (files: File[]) => {
-    const usable = files.filter(canUpload)
-    const refused = files.find((file) => !canUpload(file))
-    if (refused) toast.error(`${refused.name} cannot be added. Use a JPEG, PNG or WebP image, or an MP4 or MOV video.`)
-    const room = MAX_MEDIA - draft.media.length - uploads.items.length
-    if (usable.length > room) toast.error(`A post holds up to ${MAX_MEDIA} files, so ${usable.length - Math.max(0, room)} were left out.`)
-    if (room > 0 && usable.length > 0) uploads.add(usable.slice(0, room))
+    // Not filtered by type here: many kinds can be converted, and the upload says so when one cannot.
+    const room = Math.max(0, MAX_MEDIA - draft.media.length - uploads.items.length)
+    if (files.length > room) toast.error(`A post holds up to ${MAX_MEDIA} files, so ${files.length - room} ${files.length - room === 1 ? 'was' : 'were'} left out.`)
+    if (room > 0) uploads.add(files.slice(0, room))
   }
   const onPaste = (event: ClipboardEvent) => {
     const files = [...event.clipboardData.files]

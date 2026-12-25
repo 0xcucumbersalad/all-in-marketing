@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planSpending, readDelivery } from '../src/worker/ads/meta'
-import { assertCurrency, formatAmount, metaDigits } from '../src/worker/ads/money'
+import { formatMoney, metaDigits } from '../src/shared/money'
+import { assertCurrency } from '../src/worker/ads/money'
 import { DAY, NOW } from './ads-fixtures'
 
 const allowed = (currency: string) => {
@@ -26,8 +27,8 @@ describe('currencies', () => {
   })
 
   it('writes amounts the way they are charged', () => {
-    expect(formatAmount(1250, 'USD')).toBe('$12.50')
-    expect(formatAmount(1250, 'JPY')).toBe('¥1,250')
+    expect(formatMoney(1250, 'USD')).toBe('$12.50')
+    expect(formatMoney(1250, 'JPY')).toBe('¥1,250')
   })
 })
 

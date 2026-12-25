@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Media, UPLOAD_MIMES } from '@shared/contract'
+import type { Media } from '@shared/contract'
+import { toast } from 'sonner'
 import { messageOf } from '@/lib/api'
 import { uploadFile } from '@/lib/upload'
 
@@ -10,8 +11,6 @@ export interface PendingUpload {
   progress: number
   error: string | null
 }
-
-export const canUpload = (file: File) => (UPLOAD_MIMES as readonly string[]).includes(file.type)
 
 /** Uploads files one after another, so they join the post in the order they were dropped. */
 export function useUploads(onDone: (media: Media) => void) {
@@ -40,7 +39,11 @@ export function useUploads(onDone: (media: Media) => void) {
     line.current = line.current.then(async () => {
       if (controller.signal.aborted) return
       try {
-        const media = await uploadFile(file, { signal: controller.signal, onProgress: (progress) => change(key, { progress }) })
+        const media = await uploadFile(file, {
+          signal: controller.signal,
+          onProgress: (progress) => change(key, { progress }),
+          onNotice: (message) => toast.info(message),
+        })
         if (controller.signal.aborted) return
         drop(key)
         done.current(media)
