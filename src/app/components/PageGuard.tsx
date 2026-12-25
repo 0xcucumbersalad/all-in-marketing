@@ -34,17 +34,17 @@ interface BoundaryProps {
 }
 
 class Boundary extends Component<BoundaryProps, { failed: boolean }> {
-  state = { failed: false }
+  override state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
   }
 
-  componentDidUpdate(before: BoundaryProps) {
+  override componentDidUpdate(before: BoundaryProps) {
     if (this.state.failed && before.pathname !== this.props.pathname) this.setState({ failed: false })
   }
 
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children
     return (
       <>
